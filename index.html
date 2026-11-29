@@ -7758,11 +7758,14 @@ html[data-theme="light"] #tabSwitcher .tab.active{color:#202522!important}
 
 </nav>
 <div class="sidebar-bottom">
-    <div id="sidebarAccountMenu" popover="manual" aria-label="Account options">
-    <a href="#settings" class="sidebar-account-settings" id="sidebarSettings" data-tab="settings" aria-label="Settings" title="Settings">
+    <div id="sidebarAccountMenu" popover="manual" role="menu" aria-label="Account options">
+    <button type="button" class="sidebar-account-item" id="sidebarSwitchAccounts" role="menuitem"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h15m-3-3 3 3-3 3M20 17H5m3-3-3 3 3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Switch accounts</span></button>
+    <a href="#settings" class="sidebar-account-settings" id="sidebarSettings" role="menuitem" data-tab="settings" aria-label="Settings" title="Settings">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09A1.7 1.7 0 0 0 8.5 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.09A1.7 1.7 0 0 0 4.6 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.09A1.7 1.7 0 0 0 15.5 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.1.38.3.72.6 1 .3.28.68.42 1.1.4H21v4h-.09A1.7 1.7 0 0 0 19.4 15Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>Settings</span>
     </a>
+    <div class="sidebar-account-divider" role="separator"></div>
+    <button type="button" class="sidebar-account-item" id="sidebarSignout" role="menuitem"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5H5v14h4M14 8l4 4-4 4M9 12h9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sign out</span></button>
     </div>
 
     <div class="agent-profile authenticated-profile" aria-label="Signed-in user">
@@ -17437,22 +17440,16 @@ if(window.google?.accounts?.id){
 }else if(attempt<50)setTimeout(()=>renderGoogle(attempt+1),120);
 else setStatus("Google sign-in is temporarily unavailable. Please refresh the page.");
 }
-if(window.NOVARA_DEMO_MODE){
-document.body.classList.add("novara-demo-mode");
-const previewLogout = document.getElementById("sidebarLogout");
-if(previewLogout) { previewLogout.textContent = "Exit preview"; previewLogout.title = "Return to workspace"; }
-document.getElementById("sidebarLogout")?.addEventListener("click",()=>{
-    window.location.replace(window.location.pathname);
-});
-}else{
-document.getElementById("sidebarLogout")?.addEventListener("click",async ()=>{
+if(window.NOVARA_DEMO_MODE) document.body.classList.add("novara-demo-mode");
+async function leaveAccount(){
     try{await fetch(API+"/auth/logout",{method:"POST"})}catch(error){}
     try{window.google?.accounts?.id?.disableAutoSelect()}catch(error){}
     window.localStorage.removeItem(tokenKey);
     window.sessionStorage.removeItem(tokenKey);
     window.location.replace(window.location.pathname);
-});
 }
+document.getElementById("sidebarSignout")?.addEventListener("click",leaveAccount);
+document.getElementById("sidebarSwitchAccounts")?.addEventListener("click",leaveAccount);
 verifySession().then(active=>{if(!active)renderGoogle()});
 if(window.NOVARA_DEMO_MODE){
     window.addEventListener("pageshow",event=>{if(event.persisted)window.location.reload()});
@@ -20653,13 +20650,15 @@ html body.expanded-inbox-mode #appSidebar .authenticated-profile #sidebarLogout:
 html body.expanded-inbox-mode #appSidebar .authenticated-profile #sidebarLogout:focus-visible{outline:2px solid var(--accent)!important;outline-offset:1px!important}
 html body.expanded-inbox-mode #appSidebar #sidebarLogout svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 </style>
-<script id="sidebar-account-exit-icon">
+<script id="sidebar-account-menu-icon">
 (()=>{
  const button=document.getElementById("sidebarLogout");
- if(!button)return;
- button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M14 8l4 4-4 4M8 12h10"/></svg>';
- button.setAttribute("aria-label",window.NOVARA_DEMO_MODE?"Exit preview":"Sign out");
- button.title=window.NOVARA_DEMO_MODE?"Exit preview":"Sign out";
+ button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>';
+ button.setAttribute("aria-label","Account options");
+ button.setAttribute("aria-controls","sidebarAccountMenu");
+ button.setAttribute("aria-haspopup","menu");
+ button.setAttribute("aria-expanded","false");
+ button.title="Account options";
 })();
 </script>
 
@@ -20927,43 +20926,7 @@ html body #panel-reports .report-preview-head .report-eyebrow{text-transform:upp
 #profileSignoutPopover:hover{background:var(--bg-hover,#f4f6f8)}
 #profileSignoutPopover svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
-<script id="collapsed-profile-signout-hover">
-(()=>{
- const profile=document.querySelector("#appSidebar .authenticated-profile");
- const logout=document.getElementById("sidebarLogout");
- if(!profile||!logout)return;
- const popover=document.createElement("button");
- popover.id="profileSignoutPopover";popover.type="button";popover.hidden=true;
- popover.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v14h4M14 8l4 4-4 4M9 12h9"/></svg><span></span>';
- document.body.append(popover);
- profile.tabIndex=0;
- let timer;
- function hide(){popover.hidden=true;}
- function scheduleHide(){clearTimeout(timer);timer=setTimeout(hide,180);}
- function show(){
-  clearTimeout(timer);
-  if(document.body.classList.contains("expanded-inbox-mode")){hide();return;}
-  popover.querySelector("span").textContent=logout.getAttribute("aria-label")||"Sign out";
-  popover.hidden=false;
-  const rect=profile.getBoundingClientRect();
-  popover.style.left=Math.min(rect.right+8,innerWidth-popover.offsetWidth-8)+"px";
-  popover.style.top=Math.max(8,Math.min(rect.top+(rect.height-popover.offsetHeight)/2,innerHeight-popover.offsetHeight-8))+"px";
- }
- profile.addEventListener("mouseenter",show);
- profile.addEventListener("mouseleave",scheduleHide);
- profile.addEventListener("focusin",show);
- profile.addEventListener("focusout",scheduleHide);
- profile.addEventListener("click",event=>{if(event.target!==logout&&!logout.contains(event.target))show();});
- popover.addEventListener("mouseenter",()=>clearTimeout(timer));
- popover.addEventListener("mouseleave",scheduleHide);
- popover.addEventListener("focus",()=>clearTimeout(timer));
- popover.addEventListener("blur",scheduleHide);
- popover.addEventListener("click",()=>{hide();logout.click();});
- document.addEventListener("keydown",event=>{if(event.key==="Escape")hide();});
- window.addEventListener("resize",hide);
- new MutationObserver(hide).observe(document.body,{attributes:true,attributeFilter:["class"]});
-})();
-</script>
+
 
 <style id="ticket-first-response-header">
 html body .ticket-assignment #ticketFirstResponseState{display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap;font-size:11px;font-weight:600;line-height:1.4;color:var(--text-secondary);margin-left:10px}
@@ -21460,54 +21423,46 @@ html body .main { margin-top: -2pt !important; }
 </style>
 <script id="sidebar-account-settings-behavior">
 (() => {
-    const trigger = document.getElementById("sidebarUserInitials");
-    const menu = document.getElementById("sidebarAccountMenu");
-    let closeTimer;
-    function close() {
-        clearTimeout(closeTimer);
+    const triggers=[document.getElementById("sidebarLogout"),document.getElementById("sidebarUserInitials")];
+    const menu=document.getElementById("sidebarAccountMenu");
+    let activeTrigger=triggers[0];
+    const items=()=>[...menu.querySelectorAll('[role="menuitem"]')];
+    triggers.forEach(trigger=>trigger.setAttribute("aria-haspopup","menu"));
+    function close(restore=false){
         menu.hidePopover();
-        trigger.setAttribute("aria-expanded", "false");
+        triggers.forEach(trigger=>trigger.setAttribute("aria-expanded","false"));
+        if(restore)activeTrigger.focus();
     }
-    function open() {
-        clearTimeout(closeTimer);
-        const sidebar = document.getElementById("appSidebar").getBoundingClientRect();
-        const button = trigger.getBoundingClientRect();
+    function open(trigger){
+        activeTrigger=trigger;
         menu.showPopover();
-        menu.style.left = Math.min(sidebar.right + 8, innerWidth - menu.offsetWidth - 8) + "px";
-        menu.style.top = Math.max(8, Math.min(button.top, innerHeight - menu.offsetHeight - 8)) + "px";
-        trigger.setAttribute("aria-expanded", "true");
+        const profile=document.querySelector(".authenticated-profile").getBoundingClientRect();
+        const sidebar=document.getElementById("appSidebar").getBoundingClientRect();
+        const expanded=document.body.classList.contains("expanded-inbox-mode")||document.body.classList.contains("sidebar-pinned");
+        menu.style.left=Math.max(8,Math.min(expanded?profile.right-menu.offsetWidth:sidebar.right+8,innerWidth-menu.offsetWidth-8))+"px";
+        menu.style.top=Math.max(8,Math.min(expanded?profile.top-menu.offsetHeight-8:profile.top,innerHeight-menu.offsetHeight-8))+"px";
+        triggers.forEach(button=>button.setAttribute("aria-expanded",String(button===trigger)));
     }
-    function scheduleClose() {
-        closeTimer = setTimeout(() => {
-            if (!menu.contains(document.activeElement) && document.activeElement !== trigger) close();
-        }, 150);
-    }
-    trigger.addEventListener("pointerenter", open);
-    trigger.addEventListener("pointerleave", scheduleClose);
-    menu.addEventListener("pointerenter", () => clearTimeout(closeTimer));
-    menu.addEventListener("pointerleave", scheduleClose);
-    trigger.addEventListener("click", open);
-    trigger.addEventListener("keydown", event => {
-        if (event.key === "ArrowDown") {
-            event.preventDefault();
-            open();
-            document.getElementById("sidebarSettings").focus();
-        }
+    triggers.forEach(trigger=>{
+        trigger.addEventListener("click",()=>{if(menu.matches(":popover-open"))close();else open(trigger);});
+        trigger.addEventListener("keydown",event=>{
+            if(["ArrowDown","ArrowUp"].includes(event.key)){
+                event.preventDefault();open(trigger);
+                const options=items();options[event.key==="ArrowUp"?options.length-1:0].focus();
+            }
+        });
     });
-    document.addEventListener("pointerdown", event => {
-        if (!menu.contains(event.target) && event.target !== trigger) close();
+    menu.addEventListener("keydown",event=>{
+        if(event.key==="Escape"){event.preventDefault();close(true);return;}
+        if(!["ArrowDown","ArrowUp","Home","End"].includes(event.key))return;
+        event.preventDefault();const options=items();const index=options.indexOf(document.activeElement);
+        options[event.key==="Home"?0:event.key==="End"?options.length-1:(index+(event.key==="ArrowDown"?1:-1)+options.length)%options.length].focus();
     });
-    document.addEventListener("focusin", event => {
-        if (!menu.contains(event.target) && event.target !== trigger) close();
-    });
-    document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && menu.matches(":popover-open")) {
-            close();
-            trigger.focus();
-        }
-    });
-    document.getElementById("sidebarSettings").addEventListener("click", close);
-    window.addEventListener("resize", close);
+    menu.addEventListener("click",event=>{if(event.target.closest('[role="menuitem"]'))close();});
+    document.addEventListener("pointerdown",event=>{if(!menu.contains(event.target)&&!triggers.some(trigger=>trigger.contains(event.target)))close();});
+    document.addEventListener("focusin",event=>{if(!menu.contains(event.target)&&!triggers.some(trigger=>trigger.contains(event.target)))close();});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&menu.matches(":popover-open"))close(true);});
+    window.addEventListener("resize",()=>close());
 })();
 </script>
 
@@ -21989,4 +21944,13 @@ html body #ticketChatDock .dock-head .dock-floating-status .ticket-status-trigge
 #ticketChatDock .dock-chat.collapsed .dock-assignee::before { padding-right:5px; }
 body:has(#ticketChatDock .dock-chat:not(.collapsed):not([hidden])) #ticketWorkspaceFloater { bottom:min(496px,calc(100dvh - 84px))!important; }
 @media(max-width:480px) { #ticketChatDock .dock-chat:not(.collapsed) { flex-basis:calc(100vw - 28px); width:calc(100vw - 28px); max-width:calc(100vw - 28px); } }
+</style>
+
+<style id="sidebar-account-menu-items">
+#sidebarAccountMenu { min-width:190px; padding:5px; }
+#sidebarAccountMenu .sidebar-account-item,
+#sidebarAccountMenu #sidebarSettings { box-sizing:border-box; display:flex; align-items:center; width:100%; gap:10px; padding:10px 12px; border:0; border-radius:7px; background:transparent; color:var(--text-secondary); font-family:inherit; font-size:12px; font-weight:500; line-height:18px; text-align:left; cursor:pointer; text-decoration:none; }
+#sidebarAccountMenu :is(.sidebar-account-item,#sidebarSettings):is(:hover,:focus-visible) { background:var(--surface-hover); color:var(--text); outline:none; }
+#sidebarAccountMenu svg { width:17px; height:17px; flex:0 0 17px; }
+#sidebarAccountMenu .sidebar-account-divider { height:1px; margin:4px 7px; background:var(--border); }
 </style>
