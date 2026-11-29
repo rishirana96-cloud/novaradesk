@@ -20178,6 +20178,7 @@ body:has(#ticketChatDock .dock-chat:not(.collapsed):not([hidden])) #ticketWorksp
         chat.data.ticket.status = value;
         ticketDetailCache.delete(id);
         chat.state.textContent = 'Status updated';
+        setTimeout(() => { if (chat.state.textContent === 'Status updated') chat.state.textContent = ''; }, 2200);
         refreshTicketsOnly().catch(() => {});
       } catch (error) {
         chat.error.textContent = error.message || 'Status could not be updated. Please retry.';
@@ -21722,4 +21723,34 @@ html body #globalSearchWrap .global-search-shell:focus-within { border-color:var
 #ticketChatDock .dock-compose button[type=submit] { border-radius:8px; }
 #ticketChatDock .dock-send-state { margin:0; }
 @media(max-width:480px) { #ticketChatDock .dock-head { gap:8px; padding:10px; } }
+</style>
+
+<style id="compact-chat-finish">
+#ticketChatDock .dock-chat { border-color:var(--border); border-radius:16px 16px 0 0; box-shadow:0 6px 28px rgba(23,35,29,.09); }
+#ticketChatDock .dock-head { min-height:62px; padding:10px 12px; column-gap:10px; grid-template-columns:30px minmax(0,1fr) auto; }
+#ticketChatDock .dock-avatar { width:30px; height:30px; border-radius:10px; font-size:10px; align-self:center; }
+#ticketChatDock .dock-title { gap:3px; }
+#ticketChatDock .dock-customer-toggle strong { font-size:13px; line-height:1.35; }
+#ticketChatDock .dock-title small { font-size:9px!important; color:var(--text-muted); }
+#ticketChatDock .dock-assignee::before { content:'·'; padding-right:7px; color:var(--text-muted); }
+#ticketChatDock .dock-head .dock-action-buttons { gap:2px; align-self:center; padding:0; }
+#ticketChatDock .dock-head .dock-action-buttons button { width:24px; height:26px; flex-basis:24px; color:var(--text-secondary); }
+#ticketChatDock .dock-body { background:var(--surface); }
+#ticketChatDock .dock-thread { padding:12px 12px 14px; background:color-mix(in srgb,var(--text-muted) 3%,var(--surface)); }
+#ticketChatDock .dock-floating-status { top:10px; right:12px; }
+#ticketChatDock .dock-floating-status .dock-status-select { width:86px; height:22px; min-height:22px; font-size:9px; border-radius:999px; padding:2px 19px 2px 9px; border-color:var(--border); background-color:var(--surface); color:var(--text-secondary); }
+#ticketChatDock .dock-message-stack > .dock-date-divider:first-child { justify-content:flex-start; width:calc(100% - 96px); min-height:22px; margin:0 0 4px; padding-left:2px; }
+#ticketChatDock .dock-date-divider { font-size:9px; }
+#ticketChatDock .dock-message-stack { gap:12px; }
+#ticketChatDock .dock-message { padding:10px 12px 8px; border-radius:13px 13px 13px 5px; border-color:color-mix(in srgb,var(--text-muted) 18%,transparent); font-size:12px; line-height:1.55; }
+#ticketChatDock .dock-message.agent { border-radius:13px 13px 5px 13px; border-color:color-mix(in srgb,var(--accent) 15%,var(--border)); background:color-mix(in srgb,var(--accent) 10%,var(--surface)); }
+#ticketChatDock .dock-message small { margin-top:5px; font-size:9px; opacity:.85; }
+#ticketChatDock .dock-compose { margin:10px 12px 8px; border-radius:14px; border-color:var(--border); background:var(--surface); }
+#ticketChatDock .dock-compose:focus-within { border-color:var(--border); box-shadow:none; }
+#ticketChatDock .dock-compose textarea { min-height:44px; height:44px; padding-top:12px; padding-bottom:11px; font-size:12px; border-radius:14px; }
+#ticketChatDock .dock-compose button[type=submit] { width:28px; height:28px; right:7px; bottom:8px; border-radius:50%; }
+#ticketChatDock .dock-compose button[type=submit]:disabled { background:transparent; opacity:.45; }
+#ticketChatDock .dock-compose .dock-emoji-toggle { width:28px!important; height:28px!important; bottom:8px!important; right:39px!important; }
+#ticketChatDock .dock-send-state { padding:0 14px 6px; font-size:9px; min-height:0; }
+#ticketChatDock .dock-send-state:empty { display:none; }
 </style>
