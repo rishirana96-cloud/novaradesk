@@ -36,7 +36,7 @@ html body.expanded-inbox-mode #appSidebar .sidebar-menu-search input {
 #appSidebar .sidebar-menu-search button { display:grid; place-items:center; flex:0 0 20px; width:20px; height:20px; padding:0; border:0; border-radius:5px; background:transparent; color:var(--text-muted); font-size:17px; cursor:pointer; }
 #appSidebar .sidebar-menu-search button:hover { background:var(--surface-hover); color:var(--text); }
 #appSidebar .sidebar-menu-search button:focus-visible { outline:2px solid var(--text-muted); }
-html body #appSidebar [data-menu-search-hidden], #appSidebar .sidebar-menu-search button[hidden], #appSidebar .sidebar-menu-empty[hidden] { display:none!important; }
+html body.expanded-inbox-mode #appSidebar .test-inbox-navigation [data-menu-search-hidden], #appSidebar .sidebar-menu-search button[hidden], #appSidebar .sidebar-menu-empty[hidden] { display:none!important; }
 #appSidebar .sidebar-menu-empty { display:none; }
 body.expanded-inbox-mode #appSidebar .sidebar-menu-empty:not([hidden]) { display:block; margin:0 12px auto; padding:12px 0; color:var(--text-muted); font-size:12px; line-height:1.5; }
 
