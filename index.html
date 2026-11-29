@@ -21936,3 +21936,8 @@ html body #ticketChatDock .dock-head .dock-floating-status .ticket-status-trigge
 #ticketChatDock .dock-chat.collapsed .ticket-status-menu { top:auto; bottom:calc(100% + 8px); }
 #ticketChatDock .dock-head button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 </style>
+
+<style id="dock-collapsed-menu-visibility">
+#ticketChatDock:has(.dock-chat.collapsed .ticket-status-control.open) { overflow:visible; }
+#ticketChatDock .dock-chat.collapsed .dock-title small { font-size:0!important; }
+</style>
