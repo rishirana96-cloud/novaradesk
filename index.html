@@ -21678,12 +21678,12 @@ html body .main { margin-top: -2pt !important; }
 
 
 <style id="pill-search-and-floating-chat-status">
-html body #appSidebar .sidebar-menu-search,
-html body .topbar-actions .global-search-shell { border-radius:999px!important; box-shadow:none!important; }
-html body .topbar-actions .global-search-shell:focus-within { border-color:var(--border)!important; box-shadow:none!important; }
+html body.expanded-inbox-mode #appSidebar .sidebar-menu-search,
+html body #globalSearchWrap .global-search-shell { border-radius:999px!important; box-shadow:none!important; }
+html body #globalSearchWrap .global-search-shell:focus-within { border-color:var(--border)!important; box-shadow:none!important; }
 #ticketChatDock .dock-head { flex:0 0 auto; height:auto; }
 #ticketChatDock .dock-title strong { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
-#ticketChatDock .dock-head .dock-customer-toggle { width:100%; }
+#ticketChatDock .dock-head .dock-name-row button.dock-customer-toggle { display:block; flex:1 1 auto; width:100%; height:auto; min-width:0; }
 #ticketChatDock .dock-body { position:relative; }
 #ticketChatDock .dock-floating-status { position:absolute; top:8px; right:12px; z-index:2; }
 #ticketChatDock .dock-floating-status .dock-status-select { width:88px; height:24px; min-height:24px; border-radius:7px; padding:2px 20px 2px 8px; font-size:10px; background-color:var(--surface); box-shadow:0 2px 6px rgba(0,0,0,.04); }
