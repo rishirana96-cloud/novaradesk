@@ -21690,3 +21690,36 @@ html body #globalSearchWrap .global-search-shell:focus-within { border-color:var
 #ticketChatDock .dock-floating-status .dock-status-select:focus-visible { outline:none; }
 #ticketChatDock .dock-thread { padding-top:40px; scroll-padding-top:40px; }
 </style>
+
+<style id="compact-chat-production-layout">
+#ticketChatDock .dock-chat { border:1px solid var(--border-strong); box-shadow:0 8px 32px rgba(20,30,25,.10); }
+#ticketChatDock .dock-head { display:grid; grid-template-columns:32px minmax(0,1fr) auto; align-items:center; gap:10px; padding:12px; min-height:68px; }
+#ticketChatDock .dock-avatar { width:32px; height:32px; margin:0; border-radius:10px; align-self:start; }
+#ticketChatDock .dock-title { display:flex; width:100%; min-width:0; gap:4px; align-items:stretch; }
+#ticketChatDock .dock-name-row { display:block; width:100%; min-width:0; }
+#ticketChatDock .dock-head .dock-name-row button.dock-customer-toggle { display:block!important; width:100%!important; height:auto!important; padding:0!important; margin:0; text-align:left!important; border-radius:0; background:transparent!important; }
+#ticketChatDock .dock-customer-toggle strong { display:block; width:100%; font-size:13px; line-height:1.35; font-weight:650; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+#ticketChatDock .dock-title small { display:flex; flex-wrap:wrap; gap:2px 8px; overflow:visible; white-space:normal; line-height:1.4; font-size:10px!important; }
+#ticketChatDock .dock-assignee { white-space:normal; overflow:visible; overflow-wrap:anywhere; }
+#ticketChatDock .dock-head .dock-action-buttons { display:flex; gap:2px; align-self:start; padding-top:2px; }
+#ticketChatDock .dock-head .dock-action-buttons button { width:22px; height:24px; flex:0 0 22px; padding:3px; border-radius:5px; color:var(--text-muted); }
+#ticketChatDock .dock-action-buttons button:hover { color:var(--text); }
+#ticketChatDock .dock-action-buttons svg { width:14px; height:14px; }
+#ticketChatDock .dock-chat.collapsed { height:auto; min-height:68px; }
+#ticketChatDock .dock-body { position:relative; background:var(--surface); }
+#ticketChatDock .dock-floating-status { top:9px; right:12px; }
+#ticketChatDock .dock-floating-status .dock-status-select { width:88px; height:24px; min-height:24px; padding:2px 19px 2px 8px; font-size:10px; border-color:var(--border); border-radius:6px; box-shadow:none; }
+#ticketChatDock .dock-thread { padding:12px 12px 16px; gap:12px; scroll-padding-top:38px; }
+#ticketChatDock .dock-message-stack { margin:0; gap:12px; }
+#ticketChatDock .dock-date-divider { font-size:10px; line-height:16px; padding:0; margin:0 0 2px; color:var(--text-muted); }
+#ticketChatDock .dock-message-stack > .dock-date-divider:first-child { align-self:flex-start; width:calc(100% - 100px); min-height:24px; display:flex; align-items:center; justify-content:center; margin-bottom:2px; }
+#ticketChatDock .dock-message { max-width:92%; padding:10px 12px; font-size:12px; line-height:1.5; border-radius:12px 12px 12px 4px; box-shadow:none; }
+#ticketChatDock .dock-message.agent { border-radius:12px 12px 4px 12px; background:color-mix(in srgb,var(--accent) 9%,var(--surface)); }
+#ticketChatDock .dock-message small { font-size:9px; line-height:1.4; margin:6px 0 0; }
+#ticketChatDock .dock-compose { margin:8px 12px 4px; border:1px solid var(--border-strong); border-radius:12px; box-shadow:none; }
+#ticketChatDock .dock-compose:focus-within { border-color:var(--border-strong); box-shadow:none; }
+#ticketChatDock .dock-compose textarea { height:46px; min-height:46px; padding:13px 76px 12px 12px; line-height:20px; }
+#ticketChatDock .dock-compose button[type=submit] { border-radius:8px; }
+#ticketChatDock .dock-send-state { margin:0; }
+@media(max-width:480px) { #ticketChatDock .dock-head { gap:8px; padding:10px; } }
+</style>
