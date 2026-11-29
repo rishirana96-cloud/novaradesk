@@ -20172,6 +20172,16 @@ body:has(#ticketChatDock .dock-chat:not(.collapsed):not([hidden])) #ticketWorksp
       });
     };
     const closeStatus = () => { statusControl.classList.remove('open'); statusTrigger.setAttribute('aria-expanded', 'false'); };
+    let statusScrollTimer;
+    chat.thread.addEventListener('scroll', () => {
+      closeStatus();
+      statusControl.classList.add('dock-status-scrolling');
+      clearTimeout(statusScrollTimer);
+      statusScrollTimer = setTimeout(() => {
+        if (node.isConnected) statusControl.classList.remove('dock-status-scrolling');
+      }, 350);
+    }, { passive: true });
+
     statusTrigger.addEventListener('click', () => {
       const open = !statusControl.classList.contains('open');
       document.querySelectorAll('#ticketChatDock .ticket-status-control.open').forEach(control => { control.classList.remove('open'); control.querySelector('.ticket-status-trigger').setAttribute('aria-expanded', 'false'); });
@@ -21835,4 +21845,16 @@ document.addEventListener('click', event => {
 
 <style id="dock-floating-status-no-reserved-space">
 #ticketChatDock .dock-message-stack > .dock-date-divider:first-child { margin-top:6px; }
+</style>
+
+<style id="dock-status-scroll-visibility">
+#ticketChatDock .dock-floating-status.dock-status-scrolling { visibility:hidden; pointer-events:none; }
+html body #ticketChatDock .dock-floating-status .ticket-status-trigger,
+html body #ticketChatDock .dock-floating-status .ticket-status-trigger:hover,
+html body #ticketChatDock .dock-floating-status .ticket-status-menu {
+  background:#fff!important; opacity:1!important; backdrop-filter:none!important;
+}
+html[data-theme="dark"] body #ticketChatDock .dock-floating-status .ticket-status-trigger,
+html[data-theme="dark"] body #ticketChatDock .dock-floating-status .ticket-status-trigger:hover,
+html[data-theme="dark"] body #ticketChatDock .dock-floating-status .ticket-status-menu { background:#121713!important; }
 </style>
