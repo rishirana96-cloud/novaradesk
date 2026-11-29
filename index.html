@@ -4729,9 +4729,10 @@ body.customizer-dragging { cursor:grabbing!important;user-select:none!important;
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 window.NOVARA_GOOGLE_CLIENT_ID = "336502224847-jafsk347pho7kr929jlgf4uh10n7aveu.apps.googleusercontent.com";
-window.NOVARA_AUTH_TOKEN_KEY = "novara_google_id_token";
+window.NOVARA_MODOANTE = new URLSearchParams(location.search).get("workspace") === "modoante-demo";
+window.NOVARA_AUTH_TOKEN_KEY = window.NOVARA_MODOANTE ? "novara_modoante_google_id_token" : "novara_google_id_token";
 // The URL selects the sample workspace. The auth bootstrap verifies access before showing it.
-window.NOVARA_DEMO_MODE = ["preview", "demo"].some(key => new URLSearchParams(window.location.search).get(key) === "1");
+window.NOVARA_DEMO_MODE = !window.NOVARA_MODOANTE && ["preview", "demo"].some(key => new URLSearchParams(window.location.search).get(key) === "1");
 // Preview settings are held only in memory; existing workspace storage stays intact.
 (function () {
     function memoryStorage() {
@@ -4742,8 +4743,20 @@ window.NOVARA_DEMO_MODE = ["preview", "demo"].some(key => new URLSearchParams(wi
             key: index => Array.from(values.keys())[index] ?? null,
             get length() { return values.size; } };
     }
-    window.NOVARA_LOCAL_STORAGE = window.NOVARA_DEMO_MODE ? memoryStorage() : window.localStorage;
-    window.NOVARA_SESSION_STORAGE = window.NOVARA_DEMO_MODE ? memoryStorage() : window.sessionStorage;
+    function workspaceStorage(storage) {
+        if (!window.NOVARA_MODOANTE) return storage;
+        const prefix = "modoante-demo:";
+        const keys = () => Object.keys(storage).filter(key => key.startsWith(prefix));
+        const scopedKey = key => key === window.NOVARA_AUTH_TOKEN_KEY ? key : prefix + key;
+        return {getItem: key => storage.getItem(scopedKey(key)),
+            setItem: (key,value) => storage.setItem(scopedKey(key),value),
+            removeItem: key => storage.removeItem(scopedKey(key)),
+            clear: () => keys().forEach(key => storage.removeItem(key)),
+            key: index => keys()[index]?.slice(prefix.length) ?? null,
+            get length() { return keys().length; }};
+    }
+    window.NOVARA_LOCAL_STORAGE = window.NOVARA_DEMO_MODE ? memoryStorage() : workspaceStorage(window.localStorage);
+    window.NOVARA_SESSION_STORAGE = window.NOVARA_DEMO_MODE ? memoryStorage() : workspaceStorage(window.sessionStorage);
 })();
 window.NOVARA_DEMO_USER = {
     name: "Novara CX Demo",
@@ -4996,10 +5009,17 @@ window.NOVARA_DEMO_API = (() => {
 (function () {
     const nativeFetch = window.fetch.bind(window);
     window.fetch = function (input, init) {
-        const url = typeof input === "string" ? input : (input && input.url) || "";
-        const isApi = url.indexOf("https://novara-cx-ai.rishi-rana96.workers.dev") === 0;
-        const isSignIn = isApi && url === "https://novara-cx-ai.rishi-rana96.workers.dev/auth/google";
-        const isSessionCheck = isApi && url === "https://novara-cx-ai.rishi-rana96.workers.dev/auth/me" && init?.cache === "no-store";
+        const url = typeof input === "string" ? input : input instanceof URL ? input.href : (input && input.url) || "";
+        const origin = "https://novara-cx-ai.rishi-rana96.workers.dev";
+        const parsed = new URL(url, location.href);
+        const isApi = parsed.origin === origin;
+        const path = parsed.pathname.replace(/^\/demo\/modoante(?=\/|$)/, "");
+        if (window.NOVARA_MODOANTE && isApi) {
+            parsed.pathname = "/demo/modoante" + (path || "/");
+            input = input instanceof Request ? new Request(parsed.href, input) : parsed.href;
+        }
+        const isSignIn = isApi && path === "/auth/google";
+        const isSessionCheck = isApi && path === "/auth/me" && init?.cache === "no-store";
         if (isSessionCheck) return nativeFetch(input, init);
         if (window.NOVARA_DEMO_MODE && isApi && !isSignIn) return window.NOVARA_DEMO_API(url, init);
         if (!isApi || isSignIn) return nativeFetch(input, init);
@@ -7565,6 +7585,12 @@ html[data-theme="light"] #tabSwitcher .tab.active{color:#202522!important}
 <div class="novara-auth-card">
     <h2>Welcome to NovaraDesk</h2>
     <p>Continue with the approved Google account connected to your workspace.</p>
+    <label for="novaraWorkspaceChoice" style="display:block;margin-bottom:8px;font-size:13px">Workspace</label>
+    <select id="novaraWorkspaceChoice" style="width:100%;padding:12px;border:1px solid var(--auth-line);border-radius:10px;background:white;font:inherit;margin-bottom:12px">
+        <option value="">Novara CX</option>
+        <option value="modoante-demo">Modoante Demo</option>
+    </select>
+    <p id="novaraWorkspaceHint" style="font-size:13px"></p>
     <div id="novaraGoogleButton"></div>
     <div class="novara-preview-entry">
         <p>Sample tickets and analytics. No sign-in or session timeout.</p>
@@ -17446,10 +17472,30 @@ async function leaveAccount(){
     try{window.google?.accounts?.id?.disableAutoSelect()}catch(error){}
     window.localStorage.removeItem(tokenKey);
     window.sessionStorage.removeItem(tokenKey);
-    window.location.replace(window.location.pathname);
+    window.location.replace(window.location.pathname+(window.NOVARA_MODOANTE?"?workspace=modoante-demo":""));
 }
 document.getElementById("sidebarSignout")?.addEventListener("click",leaveAccount);
-document.getElementById("sidebarSwitchAccounts")?.addEventListener("click",leaveAccount);
+const choice=document.getElementById("novaraWorkspaceChoice");
+choice.value=window.NOVARA_MODOANTE?"modoante-demo":"";
+document.getElementById("novaraWorkspaceHint").textContent=window.NOVARA_MODOANTE?"Sign in with rishi.rana1996@gmail.com to manage Modoante’s instructions and conversations.":"Use your approved Novara CX account.";
+function selectWorkspace(value){
+    const url=new URL(location.href);
+    url.searchParams.delete("preview");url.searchParams.delete("demo");
+    value?url.searchParams.set("workspace",value):url.searchParams.delete("workspace");
+    location.assign(url.href);
+}
+choice.addEventListener("change",()=>selectWorkspace(choice.value));
+document.getElementById("sidebarSwitchAccounts")?.addEventListener("click",()=>{
+    let dialog=document.getElementById("novaraAccountChooser");
+    if(!dialog){
+        dialog=document.createElement("dialog");dialog.id="novaraAccountChooser";
+        dialog.style.cssText="padding:24px;border:1px solid var(--border);border-radius:16px;max-width:380px;width:calc(100% - 40px);background:var(--surface,#fff);color:var(--text);font-family:inherit";
+        dialog.innerHTML='<h2 style="font-size:18px;margin:0 0 18px">Switch accounts</h2><button type="button" data-workspace="" style="width:100%;padding:12px;margin-bottom:8px;text-align:left">Novara CX</button><button type="button" data-workspace="modoante-demo" style="width:100%;padding:12px;text-align:left">Modoante Demo<br><small>rishi.rana1996@gmail.com</small></button><form method="dialog" style="margin-top:16px"><button style="padding:8px 14px">Cancel</button></form>';
+        dialog.querySelectorAll("[data-workspace]").forEach(button=>button.addEventListener("click",()=>selectWorkspace(button.dataset.workspace)));
+        document.body.append(dialog);
+    }
+    dialog.showModal();
+});
 verifySession().then(active=>{if(!active)renderGoogle()});
 if(window.NOVARA_DEMO_MODE){
     window.addEventListener("pageshow",event=>{if(event.persisted)window.location.reload()});
