@@ -21817,3 +21817,17 @@ document.addEventListener('click', event => {
   });
 });
 </script>
+<style id="dock-centered-date-divider">
+#ticketChatDock .dock-message-stack > .dock-date-divider,
+#ticketChatDock .dock-message-stack > .dock-date-divider:first-child {
+  display:flex; align-items:center; justify-content:center; align-self:stretch;
+  width:100%; min-height:18px; padding:0; margin:6px 0 4px;
+  gap:10px; background:transparent; border-radius:0;
+  color:var(--text-muted); font-size:10px; font-weight:650; line-height:18px; white-space:nowrap;
+}
+#ticketChatDock .dock-message-stack > .dock-date-divider:first-child { margin-top:38px; }
+#ticketChatDock .dock-date-divider::before,
+#ticketChatDock .dock-date-divider::after {
+  content:""; flex:1 1 0; min-width:12px; height:1px; background:var(--border);
+}
+</style>
