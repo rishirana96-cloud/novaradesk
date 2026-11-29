@@ -14836,7 +14836,7 @@ if(select)select.value=normalized;
 const option=select?.selectedOptions?.[0];
 document.getElementById("ticketStatusTriggerLabel").textContent=option?.textContent||"Open";
 document.getElementById("ticketStatusControl")?.setAttribute("data-status",normalized);
-document.querySelectorAll(".ticket-status-option").forEach(button=>button.classList.toggle("active",button.dataset.value===normalized));
+document.querySelectorAll("#ticketStatusControl .ticket-status-option").forEach(button=>button.classList.toggle("active",button.dataset.value===normalized));
 }
 function renderTicketSlaState(ticket) {
 const element = document.getElementById("ticketSlaState");
@@ -15262,7 +15262,7 @@ const control=document.getElementById("ticketStatusControl");
 control.classList.toggle("open");
 event.currentTarget.setAttribute("aria-expanded",String(control.classList.contains("open")));
 });
-document.querySelectorAll(".ticket-status-option").forEach(button=>button.addEventListener("click",()=>{
+document.querySelectorAll("#ticketStatusControl .ticket-status-option").forEach(button=>button.addEventListener("click",()=>{
 const select=document.getElementById("ticketStatusSelect");
 select.value=button.dataset.value;
 setTicketStatusUi(button.dataset.value);
