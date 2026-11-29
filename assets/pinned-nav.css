@@ -13,3 +13,29 @@ html[data-theme] body.expanded-inbox-mode #appSidebar .pinned-link { width:100%;
 #appSidebar .pinned-remove:hover { color:var(--text); background:var(--surface-hover); }
 #appSidebar .pinned-announcement { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 @media (pointer:coarse) { #appSidebar .pinned-remove { opacity:1; } }
+
+#appSidebar .sidebar-menu-search { display:none; }
+html body.expanded-inbox-mode #appSidebar .sidebar-menu-search {
+  display:flex; align-items:center; gap:8px; flex:0 0 auto; box-sizing:border-box;
+  min-height:36px; margin:0 2px 18px; padding:0 10px;
+  background:var(--bg-card,var(--surface)); border:1px solid var(--border-strong,var(--border));
+  border-radius:10px; box-shadow:0 1px 2px #142b2010;
+  color:var(--text-muted); transition:border-color .15s,box-shadow .15s;
+}
+html body.expanded-inbox-mode #appSidebar .sidebar-menu-search:focus-within {
+  border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent);
+}
+#appSidebar .sidebar-menu-search > svg { width:15px; height:15px; flex:0 0 15px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; }
+html body.expanded-inbox-mode #appSidebar .sidebar-menu-search input {
+  appearance:none; min-width:0; width:100%; height:34px; padding:0; margin:0;
+  border:0; border-radius:0; outline:none; box-shadow:none; background:transparent;
+  color:var(--text); font:inherit; font-size:11.5px; line-height:1.4;
+}
+#appSidebar .sidebar-menu-search input::placeholder { color:var(--text-muted); opacity:.9; }
+#appSidebar .sidebar-menu-search input::-webkit-search-cancel-button { appearance:none; }
+#appSidebar .sidebar-menu-search button { display:grid; place-items:center; flex:0 0 20px; width:20px; height:20px; padding:0; border:0; border-radius:5px; background:transparent; color:var(--text-muted); font-size:17px; cursor:pointer; }
+#appSidebar .sidebar-menu-search button:hover { background:var(--surface-hover); color:var(--text); }
+#appSidebar .sidebar-menu-search button:focus-visible { outline:2px solid var(--accent); }
+html body #appSidebar [data-menu-search-hidden], #appSidebar .sidebar-menu-search button[hidden], #appSidebar .sidebar-menu-empty[hidden] { display:none!important; }
+#appSidebar .sidebar-menu-empty { display:none; }
+body.expanded-inbox-mode #appSidebar .sidebar-menu-empty:not([hidden]) { display:block; margin:0 12px auto; padding:12px 0; color:var(--text-muted); font-size:12px; line-height:1.5; }

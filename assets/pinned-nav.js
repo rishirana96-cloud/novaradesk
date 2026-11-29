@@ -101,3 +101,52 @@
   };
   window.NovaraPinnedNavigation.initialize(window.NOVARA_PINNED_USER);
 })();
+
+// Keep menu search outside the scroll area, immediately above navigation.
+(() => {
+  const nav = document.querySelector('#appSidebar .test-inbox-navigation');
+  if (!nav) return;
+  const search = document.createElement('div');
+  search.className = 'sidebar-menu-search';
+  search.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg><input type="search" placeholder="Search menu…" aria-label="Search menu options" autocomplete="off" spellcheck="false"><button type="button" aria-label="Clear menu search" title="Clear search" hidden>×</button>';
+  nav.before(search);
+  const input = search.querySelector('input');
+  const clear = search.querySelector('button');
+  const empty = document.createElement('p');
+  empty.className = 'sidebar-menu-empty';
+  empty.textContent = 'No menu options found';
+  empty.hidden = true;
+  nav.after(empty);
+  const normalize = value => value.toLocaleLowerCase().trim().replace(/\s+/g, ' ');
+  function filter() {
+    const query = normalize(input.value);
+    const terms = query.split(' ').filter(Boolean);
+    let matches = 0;
+    nav.querySelectorAll('.test-inbox-nav-group').forEach(group => {
+      let visible = 0;
+      const heading = group.querySelector('h3')?.textContent || '';
+      group.querySelectorAll('.test-inbox-nav-link').forEach(link => {
+        const label = link.querySelector('.test-inbox-nav-label')?.textContent || link.textContent;
+        const text = normalize(heading + ' ' + label);
+        const show = terms.every(term => text.includes(term));
+        const row = link.closest('.pinned-row') || link;
+        row.toggleAttribute('data-menu-search-hidden', !show);
+        if (show) visible++;
+      });
+      group.toggleAttribute('data-menu-search-hidden', !!query && !visible);
+      matches += visible;
+    });
+    empty.hidden = !query || !!matches;
+    clear.hidden = !input.value;
+  }
+  input.addEventListener('input', filter);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); input.value = ''; filter(); }
+    if (event.key === 'Enter' && input.value.trim()) {
+      const first = [...nav.querySelectorAll('.test-inbox-nav-link')].find(link => !link.closest('[data-menu-search-hidden]'));
+      if (first) { event.preventDefault(); first.click(); }
+    }
+  });
+  clear.addEventListener('click', () => { input.value = ''; filter(); input.focus(); });
+  new MutationObserver(filter).observe(nav, { childList: true, subtree: true, characterData: true });
+})();
