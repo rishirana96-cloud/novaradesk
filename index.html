@@ -20067,7 +20067,6 @@ body:has(#ticketChatDock .dock-chat:not(.collapsed):not([hidden])) #ticketWorksp
       if (first || nearBottom) chat.thread.scrollTop = chat.thread.scrollHeight;
     }
     chat.title.textContent = data.ticket.customer_name || 'Customer';
-    chat.node.querySelector('.dock-avatar').textContent = (data.ticket.customer_name || 'Customer').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
     const ticketLabel = data.ticket.ticket_number || `NX-${String(data.ticket.id).padStart(4, '0')}`;
     chat.meta.querySelector('.dock-ticket-number').textContent = ticketLabel;
     const assignee = chat.meta.querySelector('.dock-assignee');
@@ -20152,7 +20151,7 @@ body:has(#ticketChatDock .dock-chat:not(.collapsed):not([hidden])) #ticketWorksp
     const node = document.createElement('article');
     node.className = 'dock-chat';
     node.setAttribute('aria-label', `Chat with ${data.ticket.customer_name || 'Customer'}`);
-    node.innerHTML = `<header class="dock-head"><span class="dock-avatar" aria-hidden="true"></span><div class="dock-title"><div class="dock-name-row"><button type="button" class="dock-customer-toggle" aria-expanded="true"><strong></strong></button></div><small><span class="dock-ticket-number"></span><span class="dock-assignee"></span></small></div><span class="dock-unread" hidden>New</span><div class="dock-action-buttons"><button type="button" class="dock-expand" aria-label="Expand ticket" title="Expand ticket">${expand}</button><button type="button" class="dock-close" aria-label="Close chat window" title="Close window (keeps ticket open)">${close}</button></div></header><p class="dock-error" role="status"></p><div class="dock-body"><div class="dock-floating-status ticket-status-control" data-status="open"><select class="dock-status-select" data-native-select aria-label="Ticket status" tabindex="-1" aria-hidden="true"></select><button type="button" class="ticket-status-trigger" aria-label="Change ticket status" aria-haspopup="listbox" aria-expanded="false"><span class="dock-status-label"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="ticket-status-menu" role="listbox" aria-label="Change ticket status"></div></div><div class="dock-thread" tabindex="0" aria-label="Conversation"></div><form class="dock-compose"><textarea rows="1" aria-label="Reply to customer" placeholder="Reply to customer…"></textarea><button type="button" class="dock-emoji-toggle" aria-label="Add emoji" aria-expanded="false" title="Add emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M8 9h.01M16 9h.01"/></svg></button><div class="dock-emoji-picker" role="group" aria-label="Choose an emoji" hidden></div><button type="submit" aria-label="Send reply">${send}</button></form><span class="dock-send-state" role="status"></span></div>`;
+    node.innerHTML = `<header class="dock-head"><div class="dock-title"><div class="dock-name-row"><button type="button" class="dock-customer-toggle" aria-expanded="true"><strong></strong></button></div><small><span class="dock-ticket-number"></span><span class="dock-assignee"></span></small></div><span class="dock-unread" hidden>New</span><div class="dock-action-buttons"><button type="button" class="dock-expand" aria-label="Expand ticket" title="Expand ticket">${expand}</button><button type="button" class="dock-close" aria-label="Close chat window" title="Close window (keeps ticket open)">${close}</button></div></header><p class="dock-error" role="status"></p><div class="dock-body"><div class="dock-floating-status ticket-status-control" data-status="open"><select class="dock-status-select" data-native-select aria-label="Ticket status" tabindex="-1" aria-hidden="true"></select><button type="button" class="ticket-status-trigger" aria-label="Change ticket status" aria-haspopup="listbox" aria-expanded="false"><span class="dock-status-label"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="ticket-status-menu" role="listbox" aria-label="Change ticket status"></div></div><div class="dock-thread" tabindex="0" aria-label="Conversation"></div><form class="dock-compose"><textarea rows="1" aria-label="Reply to customer" placeholder="Reply to customer…"></textarea><button type="button" class="dock-emoji-toggle" aria-label="Add emoji" aria-expanded="false" title="Add emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M8 9h.01M16 9h.01"/></svg></button><div class="dock-emoji-picker" role="group" aria-label="Choose an emoji" hidden></div><button type="submit" aria-label="Send reply">${send}</button></form><span class="dock-send-state" role="status"></span></div>`;
     const chat = { id, data, node, collapsed: false, suspended: false, sending: false, fetching: false, unread: false, customerSignature: customerSignature(data), signature: '' };
     Object.assign(chat, { title: node.querySelector('.dock-title strong'), meta: node.querySelector('.dock-title small'), toggle: node.querySelector('.dock-customer-toggle'), badge: node.querySelector('.dock-unread'), collapseButton: node.querySelector('.dock-collapse'), thread: node.querySelector('.dock-thread'), input: node.querySelector('textarea'), submit: node.querySelector('[type="submit"]'), error: node.querySelector('.dock-error'), state: node.querySelector('.dock-send-state') });
     const statusSelect = node.querySelector('.dock-status-select');
@@ -21892,4 +21891,24 @@ html[data-theme="dark"] #ticketChatDock .dock-message.customer { background:#243
 <style id="dock-header-status-menu-sizing">
 #ticketChatDock .dock-head .ticket-status-menu .ticket-status-option { display:flex!important; align-items:center; width:100%!important; height:auto!important; min-height:34px; flex:0 0 auto!important; padding:9px 10px!important; text-align:left; }
 #ticketChatDock .dock-head .ticket-status-menu { cursor:default; }
+</style>
+
+<style id="dock-clean-typography">
+#ticketChatDock .dock-head { grid-template-columns:minmax(0,1fr) auto; gap:12px; padding:12px 14px; min-height:70px; flex-basis:auto; }
+#ticketChatDock .dock-title { display:flex; flex-direction:column; gap:5px; font-family:inherit; }
+#ticketChatDock .dock-customer-toggle strong { font-size:14px; font-weight:600; line-height:1.35; letter-spacing:0; }
+#ticketChatDock .dock-title small { font-size:12px!important; font-weight:400; line-height:1.5; gap:4px 7px; }
+#ticketChatDock .dock-assignee { flex:0 1 auto; min-width:0; }
+#ticketChatDock .dock-floating-status { margin-left:auto; }
+html body #ticketChatDock .dock-head .dock-floating-status .ticket-status-trigger,
+html body #ticketChatDock .dock-head .dock-floating-status .ticket-status-trigger:hover { flex-direction:row!important; justify-content:center; flex-wrap:nowrap; font-family:inherit; font-size:12px!important; font-weight:500; line-height:1.4; white-space:nowrap; gap:5px!important; }
+#ticketChatDock .dock-status-label { display:inline; font:inherit; }
+#ticketChatDock .dock-head .ticket-status-trigger svg { flex:0 0 10px; }
+#ticketChatDock .dock-head .dock-action-buttons { align-self:start; padding:0; }
+#ticketChatDock .dock-chat.collapsed { height:auto; min-height:70px; }
+#ticketChatDock .dock-thread { font-family:inherit; }
+#ticketChatDock .dock-message { font-size:14px; font-weight:400; line-height:1.5; letter-spacing:0; }
+#ticketChatDock .dock-message small { font-size:11px; font-weight:400; line-height:1.4; }
+#ticketChatDock .dock-date-divider { font-size:11px; }
+#ticketChatDock .dock-compose textarea { font-family:inherit; font-size:14px; line-height:1.45; }
 </style>
