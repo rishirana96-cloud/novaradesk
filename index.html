@@ -4889,6 +4889,14 @@ window.NOVARA_DEMO_API = (() => {
             notes: [{ id: 1, author_name: "Novara CX Support", note: "Demo account: customer context and prior AI handoff are available here.", created_at: ticket.first_response_at || ticket.updated_at }]
         };
     };
+    window.NOVARA_PREVIEW_REPORT_DATA = () => {
+        const details = tickets.map(ticket => detail(ticket.id));
+        const chatLogs = conversations.map(chat => ({ ...chat, user_message: 'I need help with ' + chat.intent.replace(/_/g, ' ') + '.', bot_reply: 'I can help with this request.', resolved: chat.resolution_status === 'resolved' ? 1 : 0 }));
+        return { tickets, conversations, chat_logs: chatLogs,
+            ticket_messages: details.flatMap(item => item.messages.map(message => ({ ...message, ticket_id:item.ticket.id, session_id:item.ticket.session_id }))),
+            ticket_notes: details.flatMap(item => item.notes.map(note => ({ ...note, ticket_id:item.ticket.id }))),
+            messages: chatLogs.flatMap(log => [{id:log.id*2, conversation_id:log.id, session_id:log.session_id, sender:'customer',message:log.user_message,timestamp:log.created_at,created_at:log.created_at}, {id:log.id*2+1, conversation_id:log.id,session_id:log.session_id,sender:'assistant',message:log.bot_reply,timestamp:log.created_at,created_at:log.created_at}]) };
+    };
     const chatbot = {
         profile: { status: "active", provider: "deepseek", model: "deepseek-chat", temperature: .35, max_tokens: 1200, timeout_ms: 30000 },
         connections: { deepseek: true },
@@ -5014,16 +5022,16 @@ window.NOVARA_DEMO_API = (() => {
         const parsed = new URL(url, location.href);
         const isApi = parsed.origin === origin;
         const path = parsed.pathname.replace(/^\/demo\/modoante(?=\/|$)/, "");
-        if (window.NOVARA_MODOANTE && isApi) {
+        if (isApi && (window.NOVARA_MODOANTE || window.NOVARA_DEMO_MODE && window.NOVARA_PREVIEW_TOKEN_SOURCE === "modoante" && path === "/ticket/ai-assist")) {
             parsed.pathname = "/demo/modoante" + (path || "/");
             input = input instanceof Request ? new Request(parsed.href, input) : parsed.href;
         }
         const isSignIn = isApi && path === "/auth/google";
         const isSessionCheck = isApi && path === "/auth/me" && init?.cache === "no-store";
         if (isSessionCheck) return nativeFetch(input, init);
-        if (window.NOVARA_DEMO_MODE && isApi && !isSignIn) return window.NOVARA_DEMO_API(url, init);
+        if (window.NOVARA_DEMO_MODE && isApi && !isSignIn && path !== "/ticket/ai-assist") return window.NOVARA_DEMO_API(url, init);
         if (!isApi || isSignIn) return nativeFetch(input, init);
-        const token = window.NOVARA_LOCAL_STORAGE.getItem(window.NOVARA_AUTH_TOKEN_KEY) || window.NOVARA_SESSION_STORAGE.getItem(window.NOVARA_AUTH_TOKEN_KEY);
+        const token = window.NOVARA_LOCAL_STORAGE.getItem(window.NOVARA_AUTH_TOKEN_KEY) || window.NOVARA_SESSION_STORAGE.getItem(window.NOVARA_AUTH_TOKEN_KEY) || (window.NOVARA_DEMO_MODE ? window.localStorage.getItem("novara_modoante_google_id_token") || window.sessionStorage.getItem("novara_modoante_google_id_token") : null);
         if (!token) return Promise.reject(new Error("Authentication required"));
         const options = Object.assign({}, init || {});
         options.headers = new Headers(options.headers || (input instanceof Request ? input.headers : undefined));
@@ -7588,7 +7596,7 @@ html[data-theme="light"] #tabSwitcher .tab.active{color:#202522!important}
     <label for="novaraWorkspaceChoice" style="display:block;margin-bottom:8px;font-size:13px">Workspace</label>
     <select id="novaraWorkspaceChoice" style="width:100%;padding:12px;border:1px solid var(--auth-line);border-radius:10px;background:white;font:inherit;margin-bottom:12px">
         <option value="">Novara CX</option>
-        <option value="modoante-demo">Modoante Demo</option>
+        <option value="modoante-demo">Modoante Demo</option><option value="explore-preview">Explore preview</option>
     </select>
     <p id="novaraWorkspaceHint" style="font-size:13px"></p>
     <div id="novaraGoogleButton"></div>
@@ -7826,7 +7834,7 @@ html[data-theme="light"] #tabSwitcher .tab.active{color:#202522!important}
             </p>
         </div>
         <div class="topbar-actions">
-            <a id="novaraOwnerPreview" class="novara-preview-button" href="?preview=1#tickets" hidden>Explore preview <span aria-hidden="true">↗</span></a>
+
             <div id="qaViewSwitch" class="qa-view-switch" role="tablist" aria-label="QA Audits view" hidden>
                 <button id="qaHistoryTab" type="button" role="tab" aria-selected="true" aria-controls="qaAuditHistoryView">Completed Audits</button>
                 <button id="qaQueueTab" type="button" role="tab" aria-selected="false" aria-controls="qaQueueView" tabindex="-1">Open Audits</button>
@@ -9902,6 +9910,7 @@ ORDER BY ticket_count DESC</textarea>
 </section>
 </div>
 <script src="assets/qa.js?v=qa-open-fill-1"></script>
+<script src="assets/preview-reporting.js?v=1"></script>
 <script>
 /* =====================================================
    STATE
@@ -13151,9 +13160,7 @@ if (Math.abs(value) >= 1000000) return `${(value / 1000000).toFixed(1)}M`;
 if (Math.abs(value) >= 1000) return `${(value / 1000).toFixed(1)}K`;
 return Number.isInteger(value) ? value.toLocaleString("en-IN") : value.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 }
-if (window.NOVARA_DEMO_MODE) {
- document.getElementById("reportMode")?.querySelector('option[value="sql"]')?.remove();
-}
+
 function getReportConfig() {
 return {
     name: document.getElementById("reportName").value.trim(),
@@ -13662,6 +13669,7 @@ requestAnimationFrame(refreshChartAppearance);
 }
 let rawSqlRequestSerial = 0;
 async function fetchRawSqlReport(config) {
+if (window.NOVARA_DEMO_MODE) return window.NovaraPreviewReporting.run(config, window.NOVARA_PREVIEW_REPORT_DATA());
 const response = await fetch(`${API_URL}/reports/sql`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -13676,7 +13684,6 @@ if (!response.ok) throw new Error(data.error || data.details || "The report quer
 return data;
 }
 async function runRawSqlReport(config) {
-if(window.NOVARA_DEMO_MODE) return;
 if (!config.rawSql.query) {
     setReportMessage("Enter a SELECT query.", "error");
     return;
@@ -13708,7 +13715,6 @@ try {
 }
 }
 function syncReportMode() {
-if(window.NOVARA_DEMO_MODE && document.getElementById("reportMode")?.value === "sql") document.getElementById("reportMode").value="standard";
 const mode = document.getElementById("reportMode")?.value;
 const isPivot = mode === "pivot";
 const isSql = mode === "sql";
@@ -13786,7 +13792,7 @@ customReportUpdateTimer = window.setTimeout(runCustomReport, 300);
 function loadSavedReports() {
 try {
     const reports = JSON.parse(window.NOVARA_LOCAL_STORAGE.getItem(REPORT_STORAGE_KEY) || "[]");
-    return Array.isArray(reports) ? reports.filter(report => !window.NOVARA_DEMO_MODE || report.mode !== "sql") : [];
+    return Array.isArray(reports) ? reports : [];
 } catch { return []; }
 }
 function storeSavedReports(reports) {
@@ -14767,7 +14773,8 @@ document.getElementById("ticketNotesHistory").replaceChildren();
 document.getElementById("ticketActionError").textContent = "";
 }
 async function openTicket(ticketId) {
-if (!ticketId) return;
+ticketId = Number(ticketId);
+if (!Number.isSafeInteger(ticketId) || ticketId <= 0) { window.NovaraChatDock?.tell("This ticket has no valid ID. Refresh the ticket list and retry."); return; }
 if (window.ticketReplySending) { window.NovaraChatDock?.tell("Please wait for your reply to finish sending."); return; }
 window.NovaraChatDock?.beforeSwitch(ticketId);
 window.setTicketChannel?.("chat");
@@ -15046,6 +15053,7 @@ document.getElementById("agentInsertDraft").disabled = isBusy || !document.getEl
 async function runAgentAssist(mode, target) {
 const status = document.getElementById("agentAssistStatus");
 const draftInput = document.getElementById("agentDraftInput");
+if (!openTicketId || String(lastOpenTicketData?.ticket?.id) !== String(openTicketId)) { status.textContent="Wait for the ticket to load before using AI Agent Assist."; return; }
 const draft = target === "draft" ? draftInput.value.trim() : "";
 if (target === "draft" && !draft) {
     status.textContent = "Type or paste a draft first.";
@@ -15069,6 +15077,7 @@ try {
     const ticket=lastOpenTicketData?.ticket||{};
     const data = await postTicketAction({ route: "ai-assist", body: {
         ticketId: openTicketId,
+        preview: Boolean(window.NOVARA_DEMO_MODE),
         mode,
         draft,
         instruction:modeInstructions[mode]||modeInstructions.suggest,
@@ -17386,6 +17395,10 @@ cancel.addEventListener('click',()=>finish(false));
 (function(){
 const API="https://novara-cx-ai.rishi-rana96.workers.dev";
 const tokenKey=window.NOVARA_AUTH_TOKEN_KEY;
+if(window.NOVARA_DEMO_MODE && !window.localStorage.getItem(tokenKey) && !window.sessionStorage.getItem(tokenKey)) {
+    const demoToken=window.localStorage.getItem("novara_modoante_google_id_token")||window.sessionStorage.getItem("novara_modoante_google_id_token");
+    if(demoToken) window.NOVARA_PREVIEW_TOKEN_SOURCE="modoante";
+}
 const previewEmailHashes=new Set([
     "a186b28e2cedd7a175b0d1c92df5c41a8e691a785c20035fe8361ed8ce39e7ac",
     "40e1fd4f300eb3be7c6ef18239bc227add075d1fd7288edbdce58b7ce3bdfe45"
@@ -17413,10 +17426,11 @@ window.NOVARA_PINNED_USER = user;
 window.NovaraPinnedNavigation?.initialize(user);
 }
 async function verifySession(){
-const token=window.localStorage.getItem(tokenKey)||window.sessionStorage.getItem(tokenKey);
+const previewFromModoante=window.NOVARA_DEMO_MODE && window.NOVARA_PREVIEW_TOKEN_SOURCE==="modoante";
+const token=window.localStorage.getItem(tokenKey)||window.sessionStorage.getItem(tokenKey)||(previewFromModoante?(window.localStorage.getItem("novara_modoante_google_id_token")||window.sessionStorage.getItem("novara_modoante_google_id_token")):null);
 if(!token){setStatus(window.NOVARA_DEMO_MODE?"Sign in to access Explore Preview.":"");return false;}
 try{
-    const response=await fetch(API+"/auth/me",{
+    const response=await fetch(API+(previewFromModoante?"/demo/modoante":"")+"/auth/me",{
         headers:{Authorization:"Bearer "+token},
         cache:"no-store"
     });
@@ -17430,7 +17444,7 @@ try{
         document.body.classList.add("novara-demo-mode");
         showWorkspace(window.NOVARA_DEMO_USER);
     }else{
-        document.getElementById("novaraOwnerPreview").hidden=!(await canExplore(data.user));
+
         showWorkspace(data.user);
     }
     setStatus("");
@@ -17476,12 +17490,15 @@ async function leaveAccount(){
 }
 document.getElementById("sidebarSignout")?.addEventListener("click",leaveAccount);
 const choice=document.getElementById("novaraWorkspaceChoice");
-choice.value=window.NOVARA_MODOANTE?"modoante-demo":"";
+choice.value=window.NOVARA_MODOANTE?"modoante-demo":window.NOVARA_DEMO_MODE?"explore-preview":"";
 document.getElementById("novaraWorkspaceHint").textContent=window.NOVARA_MODOANTE?"Sign in with rishi.rana1996@gmail.com to manage Modoante’s instructions and conversations.":"Use your approved Novara CX account.";
 function selectWorkspace(value){
     const url=new URL(location.href);
     url.searchParams.delete("preview");url.searchParams.delete("demo");
-    value?url.searchParams.set("workspace",value):url.searchParams.delete("workspace");
+    if(value === "explore-preview") {
+        url.searchParams.delete("workspace");
+        url.searchParams.set("preview","1");
+    } else value?url.searchParams.set("workspace",value):url.searchParams.delete("workspace");
     location.assign(url.href);
 }
 choice.addEventListener("change",()=>selectWorkspace(choice.value));
@@ -17490,13 +17507,18 @@ document.getElementById("sidebarSwitchAccounts")?.addEventListener("click",()=>{
     if(!dialog){
         dialog=document.createElement("dialog");dialog.id="novaraAccountChooser";
         dialog.style.cssText="padding:24px;border:1px solid var(--border);border-radius:16px;max-width:380px;width:calc(100% - 40px);background:var(--surface,#fff);color:var(--text);font-family:inherit";
-        dialog.innerHTML='<h2 style="font-size:18px;margin:0 0 18px">Switch accounts</h2><button type="button" data-workspace="" style="width:100%;padding:12px;margin-bottom:8px;text-align:left">Novara CX</button><button type="button" data-workspace="modoante-demo" style="width:100%;padding:12px;text-align:left">Modoante Demo<br><small>rishi.rana1996@gmail.com</small></button><form method="dialog" style="margin-top:16px"><button style="padding:8px 14px">Cancel</button></form>';
+        dialog.innerHTML='<h2 style="font-size:18px;margin:0 0 18px">Switch accounts</h2><button type="button" data-workspace="" style="width:100%;padding:12px;margin-bottom:8px;text-align:left">Novara CX</button><button type="button" data-workspace="modoante-demo" style="width:100%;padding:12px;text-align:left">Modoante Demo<br><small>rishi.rana1996@gmail.com</small></button><button type="button" data-workspace="explore-preview" style="width:100%;padding:12px;margin-top:8px;text-align:left">Explore preview<br><small>Generic sample workspace</small></button><form method="dialog" style="margin-top:16px"><button style="padding:8px 14px">Cancel</button></form>';
         dialog.querySelectorAll("[data-workspace]").forEach(button=>button.addEventListener("click",()=>selectWorkspace(button.dataset.workspace)));
         document.body.append(dialog);
     }
     dialog.showModal();
 });
-verifySession().then(active=>{if(!active)renderGoogle()});
+verifySession().then(async active=>{
+    if(!active)renderGoogle();
+    const token=window.localStorage.getItem(tokenKey)||window.sessionStorage.getItem(tokenKey);
+    const previewAllowed=window.NOVARA_DEMO_MODE||active&&await canExplore(window.NOVARA_PINNED_USER);
+    document.querySelectorAll('[value="explore-preview"],[data-workspace="explore-preview"]').forEach(item=>item.hidden=!previewAllowed);
+});
 if(window.NOVARA_DEMO_MODE){
     window.addEventListener("pageshow",event=>{if(event.persisted)window.location.reload()});
     window.addEventListener("storage",event=>{
