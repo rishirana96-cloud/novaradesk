@@ -41,3 +41,13 @@ html body.expanded-inbox-mode #appSidebar .test-inbox-navigation [data-menu-sear
 body.expanded-inbox-mode #appSidebar .sidebar-menu-empty:not([hidden]) { display:block; margin:0 12px auto; padding:12px 0; color:var(--text-muted); font-size:12px; line-height:1.5; }
 
 html body.expanded-inbox-mode #appSidebar .brand { margin-bottom:18px!important; }
+
+/* The empty pin target is an explicit disclosure, closed on every page load. */
+#appSidebar .pinned-navigation h3 { display:flex; align-items:center; gap:4px; }
+html body.expanded-inbox-mode #appSidebar .pinned-empty-toggle { display:inline-flex; align-items:center; justify-content:center; flex:0 0 24px; width:24px; height:24px; padding:4px; margin:0; border:0; border-radius:5px; background:transparent; color:var(--text-muted); cursor:pointer; }
+html body.expanded-inbox-mode #appSidebar .pinned-empty-toggle[hidden] { display:none!important; }
+#appSidebar .pinned-empty-toggle svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; transition:transform .15s; }
+#appSidebar .pinned-empty-toggle[aria-expanded="true"] svg { transform:rotate(180deg); }
+#appSidebar .pinned-empty-toggle:hover { color:var(--text); background:var(--surface-hover); }
+#appSidebar .pinned-empty-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+@media(prefers-reduced-motion:reduce) { #appSidebar .pinned-empty-toggle svg { transition:none; } }

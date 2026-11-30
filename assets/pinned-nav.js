@@ -4,10 +4,13 @@
   const section = document.createElement('section');
   section.className = 'test-inbox-nav-group pinned-navigation';
   section.setAttribute('aria-label', 'Pinned navigation');
-  section.innerHTML = '<h3>Pinned</h3><div class="pinned-items"></div><p class="pinned-hint">Drag menu items here to pin</p><span class="pinned-announcement" role="status" aria-live="polite"></span>';
+  section.innerHTML = '<h3><span>Pinned</span><button type="button" class="pinned-empty-toggle" aria-label="Show pin drop area" aria-expanded="false" aria-controls="pinnedEmptyDropArea"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></h3><div class="pinned-items"></div><p class="pinned-hint" id="pinnedEmptyDropArea" hidden>Drag menu items here to pin</p><span class="pinned-announcement" role="status" aria-live="polite"></span>';
   nav.prepend(section);
   const list = section.querySelector('.pinned-items');
   const hint = section.querySelector('.pinned-hint');
+  const emptyToggle = section.querySelector('.pinned-empty-toggle');
+  let emptyExpanded = false;
+  emptyToggle.addEventListener('click', () => { emptyExpanded = !emptyExpanded; render(); });
   const status = section.querySelector('[role=status]');
   let pins = [], storageKey = null, dragged = null;
   const storage = window.NOVARA_LOCAL_STORAGE || localStorage;
@@ -39,7 +42,7 @@
       if (source.classList.contains('active')) link.setAttribute('aria-current', 'page');
       link.addEventListener('click', () => source.click());
       const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'pinned-remove'; remove.textContent = '×'; remove.title = 'Unpin ' + label.textContent; remove.setAttribute('aria-label', remove.title);
-      remove.addEventListener('click', () => { pins = pins.filter(id => id !== key); save(); render(); (list.querySelector('button') || hint).focus(); });
+      remove.addEventListener('click', () => { pins = pins.filter(id => id !== key); save(); render(); (list.querySelector('button') || emptyToggle).focus(); });
       row.addEventListener('keydown', event => {
         if (!event.altKey || !['ArrowUp','ArrowDown'].includes(event.key)) return;
         event.preventDefault(); const index = pins.indexOf(key), next = index + (event.key === 'ArrowUp' ? -1 : 1);
@@ -49,7 +52,13 @@
       });
       row.append(link, remove); list.append(row);
     }
-    hint.hidden = !!list.children.length; hint.tabIndex = -1;
+    const hasPins = list.children.length > 0;
+    if (hasPins) emptyExpanded = false;
+    emptyToggle.hidden = hasPins;
+    emptyToggle.setAttribute('aria-expanded', String(emptyExpanded));
+    emptyToggle.setAttribute('aria-label', emptyExpanded ? 'Hide pin drop area' : 'Show pin drop area');
+    hint.hidden = hasPins || !emptyExpanded;
+    hint.tabIndex = -1;
     sources().forEach(el => { el.draggable = true; el.title ||= 'Drag to Pinned · Alt+P to pin'; });
   }
   nav.addEventListener('dragstart', event => {
