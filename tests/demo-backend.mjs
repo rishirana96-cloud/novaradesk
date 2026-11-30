@@ -44,6 +44,9 @@ assert.equal(detail.status,200,await detail.clone().text());
 assert.equal((await detail.json()).ticket.id,ticket.id);
 const sql=await call('/demo/modoante/reports/sql',{method:'POST',headers:{...owner,'Content-Type':'application/json'},body:JSON.stringify({sql:'SELECT status, COUNT(*) AS count FROM tickets GROUP BY status'})});
 assert.equal(sql.status,200,await sql.clone().text());assert.equal((await sql.json()).rows[0].count,1);
+for(const table of ['conversations','messages','chat_logs','ticket_messages','ticket_notes']) {
+ const result=await call('/demo/modoante/reports/sql',{method:'POST',headers:{...owner,'Content-Type':'application/json'},body:JSON.stringify({sql:'SELECT COUNT(*) AS total FROM '+table})});assert.equal(result.status,200,await result.clone().text());
+}
 const invalid=await call('/demo/modoante/reports/sql',{method:'POST',headers:{...owner,'Content-Type':'application/json'},body:JSON.stringify({sql:'DELETE FROM tickets'})});assert.equal(invalid.status,400);
 for(const mode of ['suggest','refine','empathetic','concise','professional','simplify']) {
  const assist=await call('/demo/modoante/ticket/ai-assist',{method:'POST',headers:{...owner,'Content-Type':'application/json'},body:JSON.stringify({ticketId:ticket.id,mode,draft:mode==='suggest'?'':'We are reviewing your study preferences.'})});

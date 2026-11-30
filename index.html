@@ -5031,7 +5031,7 @@ window.NOVARA_DEMO_API = (() => {
         if (isSessionCheck) return nativeFetch(input, init);
         if (window.NOVARA_DEMO_MODE && isApi && !isSignIn && path !== "/ticket/ai-assist") return window.NOVARA_DEMO_API(url, init);
         if (!isApi || isSignIn) return nativeFetch(input, init);
-        const token = window.NOVARA_LOCAL_STORAGE.getItem(window.NOVARA_AUTH_TOKEN_KEY) || window.NOVARA_SESSION_STORAGE.getItem(window.NOVARA_AUTH_TOKEN_KEY) || (window.NOVARA_DEMO_MODE ? window.localStorage.getItem("novara_modoante_google_id_token") || window.sessionStorage.getItem("novara_modoante_google_id_token") : null);
+        const token = window.NOVARA_LOCAL_STORAGE.getItem(window.NOVARA_AUTH_TOKEN_KEY) || window.NOVARA_SESSION_STORAGE.getItem(window.NOVARA_AUTH_TOKEN_KEY) || (window.NOVARA_DEMO_MODE ? window.localStorage.getItem(window.NOVARA_AUTH_TOKEN_KEY) || window.sessionStorage.getItem(window.NOVARA_AUTH_TOKEN_KEY) || window.localStorage.getItem("novara_modoante_google_id_token") || window.sessionStorage.getItem("novara_modoante_google_id_token") : null);
         if (!token) return Promise.reject(new Error("Authentication required"));
         const options = Object.assign({}, init || {});
         options.headers = new Headers(options.headers || (input instanceof Request ? input.headers : undefined));
@@ -9231,7 +9231,7 @@ ORDER BY ticket_count DESC</textarea>
                         <aside class="sql-table-reference" aria-label="Table reference">
                             <div class="sql-table-reference-head"><span>Table reference</span><small>Click to insert</small></div>
                             <div class="sql-table-reference-list">
-                                <button type="button" data-sql-table="tickets"><strong>tickets</strong><span>id, status, priority, customer, agent, created_at</span></button>
+                                <button type="button" data-sql-table="tickets"><strong>tickets</strong><span>id, status, priority, customer_name, agent_name, created_at</span></button>
                                 <button type="button" data-sql-table="ticket_messages"><strong>ticket_messages</strong><span>ticket_id, sender_type, message, created_at</span></button>
                                 <button type="button" data-sql-table="ticket_notes"><strong>ticket_notes</strong><span>ticket_id, author_name, note, created_at</span></button>
                                 <button type="button" data-sql-table="chat_logs"><strong>chat_logs</strong><span>session_id, intent, rating, sentiment, created_at</span></button>
@@ -16741,7 +16741,7 @@ savedControl?.classList.toggle("open", open);
 savedTrigger.setAttribute("aria-expanded", String(open));
 });
 document.addEventListener("click", event => { if (!event.target.closest("#sqlSavedDatasetControl")) closeSavedMenu(); });
-savedMenu?.addEventListener("click", event => {
+savedMenu?.addEventListener("click", async event => {
 const load = event.target.closest("[data-sql-dataset-load]");
 const rename = event.target.closest("[data-sql-dataset-rename]");
 const remove = event.target.closest("[data-sql-dataset-delete]");
@@ -16756,7 +16756,7 @@ if (load) {
     return;
 }
 if (rename) {
-    const name = window.prompt("Rename saved data set:", report.name);
+    const name = await openNativeDialog({title:"Rename saved data set",value:report.name,input:true,confirmLabel:"Rename"});
     if (!name?.trim()) return;
     report.name = name.trim();
     report.updatedAt = new Date().toISOString();
@@ -16774,9 +16774,9 @@ if (remove) {
     setReportMessage("Saved data set deleted.");
 }
 });
-const saveSqlFromTitle = () => {
+const saveSqlFromTitle = async () => {
 if (!reportName?.value.trim()) {
-    const name = window.prompt("Name this custom data set:", "Untitled data set");
+    const name = await openNativeDialog({title:"Name this custom data set",value:"Untitled data set",input:true,confirmLabel:"Save data set"});
     if (!name?.trim()) return;
     reportName.value = name.trim();
 }
