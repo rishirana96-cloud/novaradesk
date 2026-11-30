@@ -52,11 +52,12 @@ html body.expanded-inbox-mode #appSidebar .pinned-navigation .pinned-empty-toggl
 #appSidebar .pinned-empty-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 @media(prefers-reduced-motion:reduce) { #appSidebar .pinned-empty-toggle svg { transition:none; } }
 
-/* Both search fields use a capsule; their controls align by geometry, not a text glyph baseline. */
-html body #globalSearchWrap,
+/* Match the original header search and Sync controls; keep the clear icon on the field's centreline. */
+html body #globalSearchWrap { border-radius:14px!important; }
 html body #globalSearchWrap .global-search-shell,
-html body #globalSearchWrap .global-search-shell input,
-html body.expanded-inbox-mode #appSidebar .sidebar-menu-search { border-radius:999px!important; }
-html body.expanded-inbox-mode #appSidebar .sidebar-menu-search { align-items:center!important; }
-html body.expanded-inbox-mode #appSidebar .sidebar-menu-search button { display:flex; align-items:center; justify-content:center; align-self:center; position:static; top:auto; bottom:auto; flex:0 0 20px; width:20px; min-width:20px; height:20px; min-height:20px; max-height:20px; margin:0; padding:0; line-height:1; transform:none; }
-html body.expanded-inbox-mode #appSidebar .sidebar-menu-search button svg { display:block; width:12px; height:12px; flex:0 0 12px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; }
+html body #globalSearchWrap .global-search-shell input { border-radius:11px!important; }
+html body.expanded-inbox-mode #appSidebar .sidebar-menu-search { position:relative!important; align-items:center!important; border-radius:14px!important; padding-right:34px!important; }
+html body.expanded-inbox-mode #appSidebar .sidebar-menu-search input { flex:1 1 auto; width:auto; min-width:0; }
+html body.expanded-inbox-mode #appSidebar .sidebar-menu-search button { display:grid!important; place-items:center!important; position:absolute!important; right:8px!important; top:50%!important; bottom:auto!important; width:20px!important; min-width:20px!important; height:20px!important; min-height:20px!important; max-height:20px!important; margin:0!important; padding:0!important; line-height:1!important; transform:translateY(-50%)!important; }
+html body.expanded-inbox-mode #appSidebar .sidebar-menu-search button[hidden] { display:none!important; }
+html body.expanded-inbox-mode #appSidebar .sidebar-menu-search button svg { display:block!important; width:12px!important; height:12px!important; flex:0 0 12px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; }
