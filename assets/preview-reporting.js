@@ -30,6 +30,13 @@
     }
     return sql;
   }
+  function cell(field, value) {
+    if (value == null) return null;
+    if (typeof value === 'boolean') return Number(value);
+    if (typeof value === 'object') return JSON.stringify(value);
+    if (/(?:_at|timestamp)$/.test(field) && typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value)) return value.replace('T',' ').replace(/\.\d+Z$/, '').replace(/Z$/, '');
+    return value;
+  }
   async function run(config, snapshot) {
     const sql = validate(config.rawSql.query);
     const SQL = await loadSQLite();
@@ -43,7 +50,7 @@
         db.run('CREATE TABLE ' + quote(table) + ' (' + fields.map(field => quote(field) + (numeric.has(field) ? ' NUMERIC' : ' TEXT')).join(',') + ')');
         if (!rows.length) continue;
         const insert = db.prepare('INSERT INTO ' + quote(table) + ' VALUES (' + fields.map(() => '?').join(',') + ')');
-        try { for (const row of rows) insert.run(fields.map(field => typeof row[field] === 'boolean' ? Number(row[field]) : row[field] == null ? null : typeof row[field] === 'object' ? JSON.stringify(row[field]) : row[field])); }
+        try { for (const row of rows) insert.run(fields.map(field => cell(field, row[field]))); }
         finally { insert.free(); }
       }
       db.run('PRAGMA query_only = ON');
