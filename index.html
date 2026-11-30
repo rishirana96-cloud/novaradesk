@@ -22057,16 +22057,25 @@ body:has(#ticketChatDock .dock-chat:not(.collapsed):not([hidden])) #ticketWorksp
 </style>
 
 <style id="dock-separated-action-targets">
-#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-head { grid-template-rows:28px 22px; row-gap:5px; }
+/* Shared header rhythm: name and controls, then ticket details and status. */
+#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-head { grid-template-columns:28px minmax(0,1fr) auto; grid-template-rows:24px 18px; column-gap:9px; row-gap:4px; padding:8px 10px 8px 12px; align-items:center; }
+#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-avatar { width:28px; height:28px; border-radius:8px; font-size:10px; }
+#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-customer-toggle { display:flex; align-items:center; width:100%; min-width:0; padding:0; text-align:left; }
+#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-customer-toggle strong { font-size:13px; font-weight:600; line-height:18px; letter-spacing:-.01em; color:var(--text); }
+#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-title small { font-size:10.5px!important; line-height:16px; gap:5px; color:var(--text-muted); }
 #ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-action-buttons { gap:4px; }
-#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-action-buttons button { display:grid; place-items:center; width:28px; height:28px; min-height:28px; flex:0 0 28px; padding:6px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text-muted); transition:background .12s,border-color .12s,color .12s; }
+#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-action-buttons button { display:grid; place-items:center; width:24px; height:24px; min-height:24px; flex:0 0 24px; padding:4px; border:1px solid color-mix(in srgb,var(--border) 75%,transparent); border-radius:6px; background:transparent; color:var(--text-muted); transition:background .12s,border-color .12s,color .12s; }
+#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-action-buttons svg { display:block; width:13px; height:13px; }
 #ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-action-buttons button:hover { background:var(--surface-hover); border-color:var(--border-strong); color:var(--text); }
 #ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-action-buttons .dock-close:hover { color:#b54747; border-color:color-mix(in srgb,#b54747 35%,var(--border)); background:color-mix(in srgb,#b54747 9%,var(--surface)); }
 #ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-action-buttons button:active { background:color-mix(in srgb,var(--accent) 16%,var(--surface)); }
-#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .ticket-status-trigger { min-height:22px; border-radius:5px; }
+#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .ticket-status-trigger { display:flex; align-items:center; justify-content:flex-end; gap:5px; height:18px; min-height:18px; padding:0 4px; border-radius:5px; font-size:10.5px; font-weight:500; line-height:16px; }
+#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .ticket-status-trigger svg { width:10px; height:10px; }
 #ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .ticket-status-trigger:hover { background:var(--surface-hover); }
-#ticketChatDock .dock-chat.collapsed { height:58px; min-height:58px; max-height:58px; }
-#ticketChatDock .dock-chat.collapsed .dock-head { height:57px; min-height:57px; max-height:57px; flex-basis:57px; grid-template-rows:24px 18px; row-gap:4px; padding-top:4px; padding-bottom:7px; }
-#ticketChatDock .dock-chat.collapsed .dock-action-buttons button { width:24px; height:24px; min-height:24px; flex-basis:24px; padding:4px; }
-#ticketChatDock .dock-chat.collapsed .ticket-status-trigger { height:18px; min-height:18px; }
+#ticketChatDock .dock-chat.collapsed { height:56px; min-height:56px; max-height:56px; }
+#ticketChatDock .dock-chat.collapsed .dock-head { height:55px; min-height:55px; max-height:55px; flex-basis:55px; padding:4px 9px 5px 10px; column-gap:7px; }
+#ticketChatDock .dock-chat.collapsed .dock-customer-toggle strong { font-size:12px; line-height:17px; }
+#ticketChatDock .dock-chat.collapsed .dock-title small { font-size:10px!important; line-height:15px; }
+#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-resize-handle { opacity:.35; }
+#ticketChatDock .dock-chat:is(.collapsed,:not(.collapsed)) .dock-resize-handle:is(:hover,:focus-visible) { opacity:1; }
 </style>
