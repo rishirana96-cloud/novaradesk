@@ -21511,7 +21511,7 @@ html body .main { margin-top: -2pt !important; }
         const profile=document.querySelector(".authenticated-profile").getBoundingClientRect();
         const sidebar=document.getElementById("appSidebar").getBoundingClientRect();
         const expanded=document.body.classList.contains("expanded-inbox-mode")||document.body.classList.contains("sidebar-pinned");
-        menu.style.left=Math.max(8,Math.min(expanded?profile.right-menu.offsetWidth:sidebar.right+8,innerWidth-menu.offsetWidth-8))+"px";
+        menu.style.left=Math.max(8,Math.min(expanded?profile.left+(profile.width-menu.offsetWidth)/2:sidebar.right+8,innerWidth-menu.offsetWidth-8))+"px";
         menu.style.top=Math.max(8,Math.min(expanded?profile.top-menu.offsetHeight-8:profile.top,innerHeight-menu.offsetHeight-8))+"px";
         triggers.forEach(button=>button.setAttribute("aria-expanded",String(button===trigger)));
     }
