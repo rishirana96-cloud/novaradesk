@@ -20332,7 +20332,7 @@ body:has(#ticketChatDock .dock-chat:not(.collapsed):not([hidden])) #ticketWorksp
       setCollapsed(chat, !chat.collapsed);
     });
     chat.resizeCleanup = window.NovaraDockResize.attach(node, host, window.NOVARA_LOCAL_STORAGE);
-    node.querySelector('.dock-collapse').addEventListener('click', () => setCollapsed(chat, !chat.collapsed));
+    node.querySelector('.dock-collapse').addEventListener('click', event => { event.stopPropagation(); setCollapsed(chat, !chat.collapsed); });
     node.querySelector('.dock-close').addEventListener('click', () => {
       if (chat.sending) return tell('Please wait for this reply to finish sending.');
       chat.controller?.abort();
