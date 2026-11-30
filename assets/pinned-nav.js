@@ -117,7 +117,7 @@
   if (!nav) return;
   const search = document.createElement('div');
   search.className = 'sidebar-menu-search';
-  search.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg><input type="search" placeholder="Search menu…" aria-label="Search menu options" autocomplete="off" spellcheck="false"><button type="button" aria-label="Clear menu search" title="Clear search" hidden>×</button>';
+  search.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></svg><input type="search" placeholder="Search menu…" aria-label="Search menu options" autocomplete="off" spellcheck="false"><button type="button" aria-label="Clear menu search" title="Clear search" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>';
   nav.before(search);
   const input = search.querySelector('input');
   const clear = search.querySelector('button');
