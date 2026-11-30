@@ -10826,17 +10826,8 @@ try {
     /* =================================================
        TICKETS
     ================================================== */
-    const escalatedConversations =
-        conversationsData.filter(
-            conversation =>
-                conversation.resolution_status ===
-                "escalated"
-        );
-    const ticketRecords =
-        Array.isArray(ticketsData) &&
-        ticketsData.length > 0
-            ? ticketsData
-            : escalatedConversations;
+    // Conversations marked escalated are not tickets until a handoff creates a database ID.
+    const ticketRecords = Array.isArray(ticketsData) ? ticketsData : [];
     reportDataCache.tickets = ticketRecords;
     refreshReportFields(false);
     if (currentTab === "reports") {
