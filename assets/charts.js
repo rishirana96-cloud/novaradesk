@@ -6,6 +6,36 @@
     const number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
     const circularTypes = new Set(["doughnut", "pie", "polarArea"]);
     const totalLabels = { aiSentimentChart: "Conversations", humanReasonsChart: "Rated outcomes", ticketStatusChart: "Tickets" };
+    const legendStyle = document.createElement("style");
+    legendStyle.textContent = `
+      .chart-header:has(.volume-header-legend) { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px 20px; }
+      .volume-header-legend { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin-left:auto; padding-top:2px; }
+      .volume-header-legend button { display:inline-flex; align-items:center; gap:6px; padding:3px 0; border:0; background:transparent; color:var(--text-muted); font:inherit; font-size:12px; line-height:18px; cursor:pointer; border-radius:3px; }
+      .volume-header-legend button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+      .volume-header-legend button[aria-pressed="false"] { opacity:.5; text-decoration:line-through; }
+      .volume-header-legend i { width:9px; height:9px; border-radius:50%; flex:none; }
+    `;
+    document.head.append(legendStyle);
+    function volumeLegend(chart) {
+        if (chart.canvas.id !== "aiTrendChart") return;
+        const header = chart.canvas.closest(".chart-card")?.querySelector(".chart-header");
+        if (!header) return;
+        let legend = header.querySelector(".volume-header-legend");
+        if (!legend) { legend = document.createElement("div"); legend.className = "volume-header-legend"; legend.setAttribute("role", "group"); legend.setAttribute("aria-label", "Conversation volume series"); header.append(legend); }
+        chart.data.datasets.forEach((dataset, index) => {
+            let button = legend.children[index];
+            if (!button) {
+                button = document.createElement("button"); button.type = "button";
+                const dot = document.createElement("i"); dot.setAttribute("aria-hidden", "true");
+                button.append(dot, document.createElement("span")); legend.append(button);
+            }
+            button.onclick = () => { chart.setDatasetVisibility(index, !chart.isDatasetVisible(index)); chart.update(); };
+            button.setAttribute("aria-pressed", String(chart.isDatasetVisible(index)));
+            button.lastChild.textContent = dataset.label;
+            button.firstChild.style.background = Array.isArray(dataset.backgroundColor) ? dataset.backgroundColor[0] : dataset.backgroundColor;
+        });
+        while (legend.children.length > chart.data.datasets.length) legend.lastChild.remove();
+    }
     function polish(chart) {
         const options = chart.config.options;
         const light = document.documentElement.dataset.theme === "light";
@@ -27,6 +57,7 @@
             legend.labels ||= {};
             Object.assign(legend.labels, { color: text, usePointStyle: true, pointStyle: "circle", boxWidth: 7, boxHeight: 7, padding: 18, font: { family, size: fontSize, weight: "500" } });
         }
+        if (chart.canvas.id === "aiTrendChart" && legend) legend.display = false;
         if (legend && totalLabels[chart.canvas.id]) {
             legend.labels.generateLabels = instance => {
                 const dataset = instance.data.datasets[0];
@@ -87,6 +118,7 @@
         beforeInit: polish,
         beforeUpdate: polish,
         afterUpdate(chart) {
+            volumeLegend(chart);
             const card = chart.canvas.closest(".chart-card, .ticket-status-card, .dashboard-widget, .report-preview-card");
             const title = card?.querySelector(".chart-title, .panel-title, .dashboard-widget-title strong, h3")?.textContent.trim() || "Data chart";
             const dataset = chart.data.datasets[0];
