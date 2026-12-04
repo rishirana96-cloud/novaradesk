@@ -22124,3 +22124,9 @@ body:has(#ticketChatDock .dock-chat:not(.collapsed):not([hidden])) #ticketWorksp
     html body .main-inner { width:min(calc(var(--content-max) + 32px),100%); }
 }
 </style>
+
+<style id="sidebar-align-with-page-heading">
+@media(min-width:1181px) {
+    html body.expanded-inbox-mode #appSidebar { padding-top:6px!important; }
+}
+</style>
