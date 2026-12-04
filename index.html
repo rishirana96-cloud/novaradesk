@@ -22113,3 +22113,14 @@ body:has(#ticketChatDock .dock-chat:not(.collapsed):not([hidden])) #ticketWorksp
 .ticket-table-copy:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 @media(hover:none) { .ticket-table-copy { opacity:1; } }
 </style>
+
+<style id="workspace-small-balanced-spacing">
+@media(min-width:1181px) {
+    html body .main {
+        padding-top:24px!important;
+        padding-left:max(12px,calc(var(--shell-gutter) - 6px));
+        padding-right:max(12px,calc(var(--shell-gutter) - 6px));
+    }
+    html body .main-inner { width:min(calc(var(--content-max) + 12px),100%); }
+}
+</style>
