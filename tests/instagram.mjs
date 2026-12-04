@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {instagramWebhook,instagramEvents,instagramAgentReply} from '../integrations/instagram.mjs';
+const database=new DatabaseSync(':memory:');
+const db={prepare(sql){let args=[];return {bind(...a){args=a;return this},async run(){const r=database.prepare(sql).run(...args);return {meta:{changes:r.changes,last_row_id:r.lastInsertRowid}}},async first(){return database.prepare(sql).get(...args)||null},async all(){return {results:database.prepare(sql).all(...args)}}}},async batch(statements){return Promise.all(statements.map(s=>s.run()))}};
+const env={DB:db,INSTAGRAM_ACCOUNT_ID:'123',INSTAGRAM_APP_SECRET:'test-secret',INSTAGRAM_VERIFY_TOKEN:'verify',INSTAGRAM_ACCESS_TOKEN:'test-token'};
+let chatCalls=0,sendCalls=0;const sent=[];
+const core={async fetch(request){const path=new URL(request.url).pathname;if(path==='/health')return new Response('{}');const body=await request.json();if(path==='/')chatCalls++;return Response.json(path==='/'?{reply:'Test reply'}:{success:true,messageId:1})}};
+const realFetch=globalThis.fetch;globalThis.fetch=async(url,init)=>{assert.equal(new URL(url).hostname,'graph.facebook.com');assert.equal(init.headers.Authorization,'Bearer test-token');sendCalls++;sent.push(JSON.parse(init.body));return Response.json({message_id:'out-'+sendCalls})};
+const event=(id,sender='456')=>({sender:{id:sender},recipient:{id:'123'},timestamp:Date.now(),message:{mid:id,text:'Hello'}});
+const payload={object:'instagram',entry:[{id:'123',messaging:[event('one'),event('two','789'),{...event('echo'),message:{mid:'echo',text:'reply',is_echo:true}}]},{id:'999',messaging:[event('other')]}]};
+assert.equal(instagramEvents(payload,'123').length,2);
+async function signed(body,signature){const raw=typeof body==='string'?body:JSON.stringify(body);const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.INSTAGRAM_APP_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);const digest=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(raw));return new Request('https://test/webhooks/instagram',{method:'POST',headers:{'X-Hub-Signature-256':signature||'sha256='+Buffer.from(digest).toString('hex')},body:raw})}
+assert.equal((await instagramWebhook(new Request('https://test/webhooks/instagram?hub.mode=subscribe&hub.verify_token=verify&hub.challenge=42'),env,{},core)).status,200);
+assert.equal((await instagramWebhook(new Request('https://test/webhooks/instagram?hub.mode=subscribe&hub.verify_token=wrong'),env,{},core)).status,403);
+assert.equal((await instagramWebhook(await signed(payload,'sha256='+'0'.repeat(64)),env,{},core)).status,401);assert.equal(chatCalls,0);
+assert.equal((await instagramWebhook(await signed('{'),env,{},core)).status,400);
+assert.equal((await instagramWebhook(await signed(payload),env,{},core)).status,200);assert.equal(chatCalls,2);assert.equal(sendCalls,2);assert.equal(sent[0].recipient.id,'456');
+await instagramWebhook(await signed(payload),env,{},core);assert.equal(chatCalls,2,'duplicate delivery never calls AI twice');assert.equal(sendCalls,2);
+await instagramWebhook(await signed({object:'instagram',entry:[{id:'123',messaging:[{...event('expired'),timestamp:Date.now()-25*3600000}]}]}),env,{},core);assert.equal(chatCalls,2);
+const comments={object:'instagram',entry:[{id:'123',changes:[{field:'comments',value:{id:'c1',text:'Please help',from:{id:'999',username:'customer'}}}]}]};await instagramWebhook(await signed(comments),env,{},core);assert.equal(sendCalls,2,'comment never triggers an unreviewed public reply');assert.equal(database.prepare("SELECT status FROM instagram_events WHERE kind='comment'").get().status,'stored');
+database.exec("CREATE TABLE tickets(id INTEGER, session_id TEXT,status TEXT);INSERT INTO tickets VALUES(1,'instagram_123_456','open')");
+await instagramWebhook(await signed({object:'instagram',entry:[{id:'123',messaging:[event('human')]}]}),env,{},core);assert.equal(chatCalls,2,'AI stays silent during human handoff');assert.equal(sendCalls,2);
+database.exec('DELETE FROM tickets');globalThis.fetch=async()=>Response.json({error:{code:190}},{status:401});await instagramWebhook(await signed({object:'instagram',entry:[{id:'123',messaging:[event('failed')]}]}),env,{},core);assert.equal(database.prepare("SELECT status FROM instagram_events WHERE event_id='dm:123:failed'").get().status,'failed');
+// Agent replies respect authentication and the 24-hour customer message window.
+const agentRequest=()=>new Request('https://test/ticket/agent-message',{method:'POST',headers:{Authorization:'Bearer test','Content-Type':'application/json'},body:JSON.stringify({ticketId:1,message:'Human reply'})});
+database.exec("INSERT INTO tickets VALUES(1,'instagram_123_456','open')");
+const agentCore={async fetch(request){if(new URL(request.url).pathname==='/auth/me')return Response.json({user:{id:1}});return Response.json({success:true,messageId:50})}};
+globalThis.fetch=async()=>Response.json({message_id:'agent-out'});
+assert.equal((await instagramAgentReply(agentRequest(),env,agentCore)).status,200);
+assert.equal((await instagramAgentReply(agentRequest(),env,{async fetch(){return new Response('Unauthorized',{status:401})}})).status,401);
+database.prepare("UPDATE instagram_sessions SET last_inbound_at=? WHERE session_id='instagram_123_456'").run(Date.now()-25*3600000);
+assert.equal((await instagramAgentReply(agentRequest(),env,agentCore)).status,409);
+globalThis.fetch=realFetch;database.close();console.log('Instagram signature, batching, deduplication, handoff, expiry, comment and delivery-failure tests passed');
