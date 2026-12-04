@@ -10962,7 +10962,7 @@ function formatTicketDate(value) {
 if (!value) return "—";
 const date = new Date(String(value).includes("T") ? value : `${String(value).replace(" ", "T")}Z`);
 if (isNaN(date.getTime())) return "—";
-return `${date.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}<br><span style="color:var(--text-muted);font-size:10px">${date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>`;
+return `${date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}<br><span style="color:var(--text-muted);font-size:10px">${date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span>`;
 }
 function formatTicketAge(createdAt, resolvedAt) {
 if (!createdAt) return "—";
@@ -14627,7 +14627,7 @@ function renderTicketQueueCard(ticket, selected, selectionAttributes) {
     const slaLabel = !dueDate ? "SLA not set" : slaOverdue ? "Overdue" : "Within SLA";
     const slaClass = !dueDate ? "unset" : slaOverdue ? "overdue" : "within";
     const slaBadge = '<span class="ticket-queue-sla ' + slaClass + '">' + slaLabel + '</span>';
-    const cardDateText = date => date ? date.toLocaleDateString("en-IN", {day:"2-digit",month:"short", ...(date.getFullYear() !== new Date().getFullYear() ? {year:"numeric"} : {})}) + " · " + date.toLocaleTimeString("en-IN", {hour:"numeric",minute:"2-digit",hour12:true}) : "Not set";
+    const cardDateText = date => date ? date.toLocaleDateString("en-IN", {day:"2-digit",month:"short",year:"numeric"}) + " · " + date.toLocaleTimeString("en-IN", {hour:"numeric",minute:"2-digit",hour12:true}) : "Not set";
     const cardDates = '<span class="ticket-queue-dates"><span><span class="ticket-queue-date-label">Created:</span><span>' + escapeHtml(cardDateText(createdDate)) + '</span></span><span><span class="ticket-queue-date-label">Due by:</span><span>' + escapeHtml(cardDateText(dueDate)) + '</span></span></span>';
     const ageSource=ticket.status==="resolved"&&ticket.resolvedAt?ticket.resolvedAt:ticket.createdAt;
     const created = ageSource ? new Date(String(ageSource).includes("T") ? ageSource : `${String(ageSource).replace(" ","T")}Z`) : null;
