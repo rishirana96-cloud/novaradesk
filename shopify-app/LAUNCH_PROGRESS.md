@@ -35,3 +35,21 @@ Live evidence covers health, existing order retrieval and the safe disabled conn
 8. Owner approval before public submission or any production rollout.
 
 No live NovaraDesk application, production database, Instagram configuration or billing was changed. No App Store submission or merchant charge was made.
+
+
+## Follow-up deployment — 7 December 2026
+
+This section supersedes the earlier “not deployed” notes for the identity adapter.
+
+- Owner approved the isolated staging Google sign-in service and test-admin enrollment.
+- Created Cloudflare Worker `novaradesk-identity-staging`. Disabled the public workers.dev URL; preview URLs were also off. No custom domain or route was added.
+- Created NEW D1 `novaradesk-identity-staging`, database ID `96745712-bedb-43d6-b315-98c600250121`. Executed identity/schema.sql and inserted only the owner's approved test-admin entry for workspace `novara-shopify-staging`; console confirmed successful execution. No production identities copied.
+- Selected that exact database as identity Worker binding `DB`, added the binding and clicked Deploy. The database selector was explicitly checked before saving; production and other demo databases were not selected for the saved binding. Remote binding behavior is still untested.
+- Disabled invocation logging on the new identity service and applied the configuration before transmitting any real sign-in credential.
+- Configured public GOOGLE_CLIENT_ID using the existing NovaraDesk Web Google client. No OAuth secret or new private key was created or copied.
+- Added `https://novaradesk-shopify-staging.rishi-rana96.workers.dev` to that client's Authorized JavaScript origins and saved; Google returned to Credentials. Existing origins were retained. Google propagation and real sign-in remain unverified.
+- Deployed identity/worker.js via the Cloudflare editor. Clipboard round-trip matched the tested source exactly; active version `6a29f296` was observed.
+- Browser timed out while opening Add variable on the SHOPIFY staging Worker. Do not assume that GOOGLE_CLIENT_ID was added there or that NOVARA_IDENTITY was bound: neither was verified or completed.
+- Browser recovery also timed out. No successful live workspace link has been claimed. No additional production deployment, scope expansion, merchant billing, retention schedule activation or App Store submission.
+
+Next: reconnect to Chrome; verify the new identity service binding/settings; add GOOGLE_CLIENT_ID and NOVARA_IDENTITY service binding on the Shopify staging Worker; test the approved Google sign-in and explicit connection consent. Existing permission for this exact staging setup remains valid; do not ask again unless scope changes.
