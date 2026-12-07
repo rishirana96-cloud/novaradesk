@@ -5,3 +5,4 @@ CREATE TABLE IF NOT EXISTS webhook_receipts (
  received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
  PRIMARY KEY(shop,id)
 );
+

@@ -44,3 +44,4 @@ Next: deploy the Worker entry-point fix to staging, verify embedded order lookup
 - Marked this synthetic order fulfilled in Shopify. Confirmed Shopify rendered Fulfilled #1002-F1, then refreshed the embedded order lookup and confirmed PAID / FULFILLED / USD 0.00.
 - This verifies live on-demand read-only order retrieval and visibility of fulfilment updates. It does not verify webhook-driven sync, ticket linkage, AI order lookup, restricted-staff behavior, uninstall/reinstall or public-app approval. Those remain separate launch gates.
 - No production application deployment or production data changes made. The free order is retained in the development store as test evidence.
+

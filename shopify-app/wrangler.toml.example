@@ -10,3 +10,14 @@ binding = "DB"
 database_name = "novaradesk-shopify-staging"
 database_id = "REPLACE_WITH_NEW_STAGING_DATABASE_ID"
 migrations_dir = "migrations"
+
+
+[triggers]
+crons = ["17 3 * * *"]
+
+# Required for workspace linking. Set GOOGLE_CLIENT_ID in [vars] and bind an
+# ISOLATED staging Novara identity Worker with active test workspace admins.
+# Do not bind this staging app to the production database or identity Worker.
+# [[services]]
+# binding = "NOVARA_IDENTITY"
+# service = "novaradesk-identity-staging"

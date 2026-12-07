@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs';
 import {handle} from '../src/worker.js';
 const secret='local-fixture-secret';
 function database(){
- const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../migrations/0001.sql',import.meta.url),'utf8'));
+ const db=new DatabaseSync(':memory:');for(const name of ['0001.sql','0002_workspace_links.sql'])db.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
  return {db,prepare(sql){return{bind(...args){return{sql,args,run:async()=>db.prepare(sql).run(...args)}}}},async batch(statements){db.exec('BEGIN');try{for(const s of statements)db.prepare(s.sql).run(...s.args);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}};
 }
 function setup(){return{SHOPIFY_API_KEY:'local-key',SHOPIFY_API_SECRET:secret,SHOPIFY_API_VERSION:'2026-10',DB:database()}}
@@ -31,3 +31,4 @@ test('same webhook ID is isolated across stores',async()=>{const env=setup();for
 test('uninstall deletes only the intended store',async()=>{const env=setup();for(const shop of ['fixture.myshopify.com','other.myshopify.com'])env.DB.db.prepare('INSERT INTO shops VALUES(?,?)').run(shop,'2026-11-23');assert.equal((await handle(hook('app/uninstalled'),env)).status,200);assert.deepEqual(env.DB.db.prepare('SELECT shop FROM shops').all().map(r=>r.shop),['other.myshopify.com'])});
 test('shop redaction removes shop metadata and receipts atomically',async()=>{const env=setup();env.DB.db.prepare('INSERT INTO shops VALUES(?,?)').run('fixture.myshopify.com','2026-11-23');await handle(hook('customers/redact'),env);assert.equal((await handle(hook('shop/redact'),env)).status,200);assert.equal(env.DB.db.prepare('SELECT COUNT(*) n FROM shops').get().n,0);assert.equal(env.DB.db.prepare('SELECT COUNT(*) n FROM webhook_receipts').get().n,0)});
 test('responses disable caching of order context',async()=>{const env=setup();let i=0;const r=await handle(orderRequest(env),env,async()=>++i===1?exchange():Response.json({data:{orders:{nodes:[]}}}));assert.equal(r.headers.get('cache-control'),'no-store')});
+

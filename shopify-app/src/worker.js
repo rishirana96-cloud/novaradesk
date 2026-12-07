@@ -1,4 +1,5 @@
 import { page } from './page.js';
+import {linking, cleanup, connectPage, connectClient, workspaceIdentity} from './linking.js';
 const enc = new TextEncoder();
 const shopPattern = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/;
 const topics = new Set(['app/uninstalled','customers/data_request','customers/redact','shop/redact']);
@@ -29,22 +30,30 @@ async function webhook(request,env){
  // Payloads are deliberately discarded, including customer identifiers.
  // Batch mutation and receipt together: failures return 503 so Shopify retries.
  const statements=[];
+ if(topic==='app/uninstalled'||topic==='shop/redact'){
+ statements.push(env.DB.prepare('DELETE FROM workspace_links WHERE shop=?').bind(shop));
+ statements.push(env.DB.prepare('DELETE FROM workspace_link_requests WHERE shop=?').bind(shop));
+ }
  if(topic==='app/uninstalled'||topic==='shop/redact') statements.push(env.DB.prepare('DELETE FROM shops WHERE shop = ?').bind(shop));
  if(topic==='shop/redact') statements.push(env.DB.prepare('DELETE FROM webhook_receipts WHERE shop = ?').bind(shop));
  else statements.push(env.DB.prepare('INSERT OR IGNORE INTO webhook_receipts(shop,id,topic) VALUES(?,?,?)').bind(shop,id,topic));
  await env.DB.batch(statements);
  return json({accepted:true});
 }
+async function onlineAccess(token,shop,env,fetcher){
+ const exchange=await fetcher(`https://${shop}/admin/oauth/access_token`,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:env.SHOPIFY_API_KEY,client_secret:env.SHOPIFY_API_SECRET,grant_type:'urn:ietf:params:oauth:grant-type:token-exchange',subject_token:token,subject_token_type:'urn:ietf:params:oauth:token-type:id_token',requested_token_type:'urn:shopify:params:oauth:token-type:online-access-token'}),signal:AbortSignal.timeout(10000)});
+ if(exchange.status===400||exchange.status===401) throw new Response('Reopen NovaraDesk from Shopify',{status:401,headers:{'X-Shopify-Retry-Invalid-Session-Request':'1'}});
+ if(!exchange.ok) throw json({error:'Shopify authentication temporarily unavailable'},502);
+ const access=await exchange.json();
+ if(!access.access_token) throw json({error:'Shopify authentication failed'},502);
+ return access;
+}
 async function orders(request,env,fetcher){
  const token=(request.headers.get('authorization')||'').replace(/^Bearer /,'');
  const shop=await authenticate(token,env);
  const q=new URL(request.url).searchParams.get('order')||'';
  if(q&&!/^#?[0-9]{1,20}$/.test(q)) return json({error:'Enter a numeric order number'},400);
- const exchange=await fetcher(`https://${shop}/admin/oauth/access_token`,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:env.SHOPIFY_API_KEY,client_secret:env.SHOPIFY_API_SECRET,grant_type:'urn:ietf:params:oauth:grant-type:token-exchange',subject_token:token,subject_token_type:'urn:ietf:params:oauth:token-type:id_token',requested_token_type:'urn:shopify:params:oauth:token-type:online-access-token'}),signal:AbortSignal.timeout(10000)});
- if(exchange.status===400||exchange.status===401) throw new Response('Reopen NovaraDesk from Shopify',{status:401,headers:{'X-Shopify-Retry-Invalid-Session-Request':'1'}});
- if(!exchange.ok) return json({error:'Shopify authentication temporarily unavailable'},502);
- const access=await exchange.json();
- if(!access.access_token) return json({error:'Shopify authentication failed'},502);
+ const access=await onlineAccess(token,shop,env,fetcher);
  if(!(access.associated_user_scope||'').split(',').includes('read_orders')) return json({error:'Your Shopify staff account needs order access'},403);
  const result=await fetcher(`https://${shop}/admin/api/${env.SHOPIFY_API_VERSION}/graphql.json`,{method:'POST',headers:{'content-type':'application/json','X-Shopify-Access-Token':access.access_token},body:JSON.stringify({query:'query Orders($query:String!){ orders(first:20,sortKey:CREATED_AT,reverse:true,query:$query){nodes{id name createdAt displayFinancialStatus displayFulfillmentStatus currentTotalPriceSet{shopMoney{amount currencyCode}}}}}',variables:{query:q?`name:${q.replace(/^#/,'')}`:''}}),signal:AbortSignal.timeout(10000)});
  if(result.status===429) return json({error:'Shopify is busy. Please retry shortly.'},429);
@@ -59,6 +68,25 @@ export async function handle(request,env,fetcher=fetch){
  const url=new URL(request.url);
  if(url.pathname==='/health') return json({service:'novaradesk-shopify',status:'ok'});
  if(!env.SHOPIFY_API_KEY||!env.SHOPIFY_API_SECRET||!env.DB||!/^\d{4}-(01|04|07|10)$/.test(env.SHOPIFY_API_VERSION||'')) return json({error:'Shopify staging configuration required'},503);
+ if(url.pathname==='/api/workspace/orders'&&request.method==='GET'){
+ const shop=await authenticate((request.headers.get('authorization')||'').replace(/^Bearer /,''),env);
+ const user=await workspaceIdentity(env,request.headers.get('x-novara-credential'));
+ const link=await env.DB.prepare('SELECT workspace_id FROM workspace_links WHERE shop=?').bind(shop).first();
+ if(!link||link.workspace_id!==user.workspace_id)return json({error:'This store is not connected to your workspace.'},403);
+ return await orders(request,env,fetcher);
+ }
+ if(url.pathname.startsWith('/api/link')) return await linking(request,env,async requireOwner=>{
+ const token=(request.headers.get('authorization')||'').replace(/^Bearer /,'');
+ const shop=await authenticate(token,env);const access=await onlineAccess(token,shop,env,fetcher);
+ if(requireOwner&&access.associated_user?.account_owner!==true)throw json({error:'The Shopify store owner must approve this action.'},403);
+ return shop;
+ });
+ if(url.pathname==='/connect'&&request.method==='GET')return new Response(connectPage(env.GOOGLE_CLIENT_ID),{headers:{
+ 'content-type':'text/html;charset=utf-8','cache-control':'no-store','referrer-policy':'no-referrer',
+ 'cross-origin-opener-policy':'same-origin-allow-popups',
+ 'content-security-policy':"default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com; connect-src 'self' https://accounts.google.com; style-src 'self' https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+ }});
+ if(url.pathname==='/connect.js'&&request.method==='GET')return new Response(connectClient,{headers:{'content-type':'text/javascript','cache-control':'no-store'}});
  if(url.pathname==='/webhooks'&&request.method==='POST') return await webhook(request,env);
  if(url.pathname==='/api/orders'&&request.method==='GET') return await orders(request,env,fetcher);
  if(url.pathname==='/'&&request.method==='GET'){
@@ -70,9 +98,20 @@ export async function handle(request,env,fetcher=fetch){
  return json({error:'Not found'},404);
  }catch(e){if(e instanceof Response)return e; return json({error:'Service temporarily unavailable. Please retry.'},503);}
 }
-const client = `const form=document.querySelector('form'), status=document.querySelector('[role=status]'), body=document.querySelector('tbody');
-async function load(event){event?.preventDefault();const button=document.querySelector('button');button.disabled=true;status.textContent='Loading orders…';body.replaceChildren();
+const client = `const form=document.querySelector('form'), status=document.querySelector('#order-status'), body=document.querySelector('tbody');
+async function load(event){event?.preventDefault();const button=form.querySelector('button');button.disabled=true;status.textContent='Loading orders…';body.replaceChildren();
 try {if(!window.shopify)throw Error('Open NovaraDesk from your Shopify admin.');const token=await shopify.idToken();const response=await fetch('/api/orders?order='+encodeURIComponent(form.elements.order.value),{headers:{Authorization:'Bearer '+token}});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to load orders');for(const o of data.orders){const row=document.createElement('tr');for(const value of [o.name,new Date(o.createdAt).toLocaleDateString(),o.displayFinancialStatus,o.displayFulfillmentStatus,o.currentTotalPriceSet.shopMoney.amount+' '+o.currentTotalPriceSet.shopMoney.currencyCode]){const td=document.createElement('td');td.textContent=value;row.append(td)}body.append(row)}status.textContent=data.orders.length+' orders · '+data.shop;}catch(e){status.textContent=e.message}finally{button.disabled=false}}
-form.addEventListener('submit',load);load();`;
+form.addEventListener('submit',load);load();
+const connectionStatus=document.querySelector('#connection-status'),connectLink=document.querySelector('#connect-link');
+async function connection(path='/api/link',method='GET'){
+ if(!window.shopify)throw Error('Open NovaraDesk from your Shopify admin.');
+ const token=await shopify.idToken();const response=await fetch(path,{method,headers:{Authorization:'Bearer '+token,...(method==='GET'?{}:{'content-type':'application/json'})},...(method==='GET'?{}:{body:'{}'})});
+ const data=await response.json();if(!response.ok)throw Error(data.error||'Connection failed');return data;
+}
+async function refreshConnection(){try{const data=await connection();connectionStatus.textContent=data.connected?'Workspace connected.':'No workspace connected.';document.querySelector('#connect').disabled=data.connected;document.querySelector('#disconnect').disabled=!data.connected}catch(e){connectionStatus.textContent=e.message}}
+document.querySelector('#connect').addEventListener('click',async()=>{try{connectLink.hidden=true;const data=await connection('/api/link/start','POST');connectLink.href=data.connectPath;connectLink.hidden=false;connectionStatus.textContent='Continue in a new tab to sign in and approve. This request expires in 10 minutes.'}catch(e){connectionStatus.textContent=e.message}});
+document.querySelector('#refresh-connection').addEventListener('click',refreshConnection);
+document.querySelector('#disconnect').addEventListener('click',async()=>{if(!window.confirm('Disconnect this Shopify store from its NovaraDesk workspace?'))return;try{await connection('/api/link','DELETE');connectLink.hidden=true;await refreshConnection()}catch(e){connectionStatus.textContent=e.message}});refreshConnection();`;
 // Cloudflare supplies ExecutionContext as the third argument; keep it out of the injected HTTP client.
-export default {fetch(request, env) { return handle(request, env); }};
+export default {fetch(request, env) { return handle(request, env); }, scheduled(event,env,ctx){ctx.waitUntil(cleanup(env));}};
+
