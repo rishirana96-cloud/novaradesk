@@ -1,4 +1,5 @@
 import { page } from './page.js';
+import {ticketContext} from './ticket-context.js';
 import {linking, cleanup, connectPage, connectClient, workspaceIdentity} from './linking.js';
 const enc = new TextEncoder();
 const shopPattern = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/;
@@ -68,11 +69,12 @@ export async function handle(request,env,fetcher=fetch){
  const url=new URL(request.url);
  if(url.pathname==='/health') return json({service:'novaradesk-shopify',status:'ok'});
  if(!env.SHOPIFY_API_KEY||!env.SHOPIFY_API_SECRET||!env.DB||!/^\d{4}-(01|04|07|10)$/.test(env.SHOPIFY_API_VERSION||'')) return json({error:'Shopify staging configuration required'},503);
- if(['/api/workspace/orders','/api/workspace/session'].includes(url.pathname)&&request.method==='GET'){
+ if(['/api/workspace/orders','/api/workspace/session','/api/workspace/ticket-order'].includes(url.pathname)&&request.method==='GET'){
  const shop=await authenticate((request.headers.get('authorization')||'').replace(/^Bearer /,''),env);
  const user=await workspaceIdentity(env,request.headers.get('x-novara-credential'));
  const link=await env.DB.prepare('SELECT workspace_id FROM workspace_links WHERE shop=?').bind(shop).first();
  if(!link||link.workspace_id!==user.workspace_id)return json({error:'This store is not connected to your workspace.'},403);
+ if(url.pathname==='/api/workspace/ticket-order')return await ticketContext(request,env,{shop,user,credential:request.headers.get('x-novara-credential')},r=>orders(r,env,fetcher));
  if(url.pathname==='/api/workspace/session'){
  const access=await onlineAccess((request.headers.get('authorization')||'').replace(/^Bearer /,''),shop,env,fetcher);
  if(!(access.associated_user_scope||'').split(',').includes('read_orders'))return json({error:'Your Shopify staff account needs order access'},403);
@@ -104,12 +106,12 @@ export async function handle(request,env,fetcher=fetch){
  }catch(e){if(e instanceof Response)return e; return json({error:'Service temporarily unavailable. Please retry.'},503);}
 }
 const client = `let workspaceCredential='';
-const form=document.querySelector('form'), status=document.querySelector('#order-status'), body=document.querySelector('tbody');
-async function load(event){event?.preventDefault();const button=form.querySelector('button');button.disabled=true;status.textContent='Loading orders…';body.replaceChildren();
-try {if(!window.shopify)throw Error('Open NovaraDesk from your Shopify admin.');const token=await shopify.idToken();const response=await fetch((workspaceCredential?'/api/workspace/orders':'/api/orders')+'?order='+encodeURIComponent(form.elements.order.value),{headers:{Authorization:'Bearer '+token,...(workspaceCredential?{'x-novara-credential':workspaceCredential}:{})}});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to load orders');for(const o of data.orders){const row=document.createElement('tr');for(const value of [o.name,new Date(o.createdAt).toLocaleDateString(),o.displayFinancialStatus,o.displayFulfillmentStatus,o.currentTotalPriceSet.shopMoney.amount+' '+o.currentTotalPriceSet.shopMoney.currencyCode]){const td=document.createElement('td');td.textContent=value;row.append(td)}body.append(row)}status.textContent=data.orders.length+' orders · '+data.shop;}catch(e){status.textContent=e.message}finally{button.disabled=false}}
+const form=document.querySelector('form'), status=document.querySelector('#order-status'), body=document.querySelector('tbody'),ticketSummary=document.querySelector('#ticket-summary');
+async function load(event){event?.preventDefault();const button=form.querySelector('button');button.disabled=true;status.textContent='Loading orders…';body.replaceChildren();ticketSummary.textContent='';
+try {if(!window.shopify)throw Error('Open NovaraDesk from your Shopify admin.');const ticket=form.elements.ticket.value.trim();if(ticket&&!workspaceCredential)throw Error('Verify workspace access before looking up ticket context.');const token=await shopify.idToken();const response=await fetch((ticket?'/api/workspace/ticket-order':workspaceCredential?'/api/workspace/orders':'/api/orders')+'?order='+encodeURIComponent(form.elements.order.value)+(ticket?'&ticket='+encodeURIComponent(ticket):''),{headers:{Authorization:'Bearer '+token,...(workspaceCredential?{'x-novara-credential':workspaceCredential}:{})}});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to load orders');if(data.ticket)ticketSummary.textContent='Ticket '+data.ticket.id+': '+data.ticket.subject+' · '+data.ticket.status+' · Manually selected order; customer identity has not been verified.';for(const o of data.orders){const row=document.createElement('tr');for(const value of [o.name,new Date(o.createdAt).toLocaleDateString(),o.displayFinancialStatus,o.displayFulfillmentStatus,o.currentTotalPriceSet.shopMoney.amount+' '+o.currentTotalPriceSet.shopMoney.currencyCode]){const td=document.createElement('td');td.textContent=value;row.append(td)}body.append(row)}status.textContent=data.orders.length+' orders · '+data.shop;}catch(e){status.textContent=e.message}finally{button.disabled=false}}
 form.addEventListener('submit',load);load();
 const workspaceStatus=document.querySelector('#workspace-access-status'),clearWorkspace=document.querySelector('#clear-workspace');
-clearWorkspace.addEventListener('click',()=>{workspaceCredential='';clearWorkspace.disabled=true;workspaceStatus.textContent='Workspace access cleared.';body.replaceChildren();status.textContent='Use Find orders to load Shopify order context.'});
+clearWorkspace.addEventListener('click',()=>{workspaceCredential='';clearWorkspace.disabled=true;workspaceStatus.textContent='Workspace access cleared.';body.replaceChildren();ticketSummary.textContent='';status.textContent='Use Find orders to load Shopify order context.'});
 async function verifyWorkspace(response){workspaceCredential='';clearWorkspace.disabled=true;body.replaceChildren();try{
  const token=await shopify.idToken();const result=await fetch('/api/workspace/session',{headers:{Authorization:'Bearer '+token,'x-novara-credential':response.credential}});const data=await result.json();
  if(!result.ok)throw Error(data.error||'Workspace access could not be verified');workspaceCredential=response.credential;clearWorkspace.disabled=false;workspaceStatus.textContent='Workspace access verified for '+data.shop+'. Order queries now check both accounts.';await load();

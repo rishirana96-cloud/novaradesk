@@ -1,0 +1,14 @@
+name = "novaradesk-tickets-staging"
+main = "worker.js"
+compatibility_date = "2026-10-31"
+workers_dev = false
+preview_urls = false
+[vars]
+WORKSPACE_ID = "novara-shopify-staging"
+[[services]]
+binding = "NOVARA_IDENTITY"
+service = "novaradesk-identity-staging"
+[[d1_databases]]
+binding = "DB"
+database_name = "novaradesk-tickets-staging"
+database_id = "REPLACE_WITH_NEW_SYNTHETIC_STAGING_DB_ID"

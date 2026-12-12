@@ -68,3 +68,14 @@ Next: reconnect to Chrome; verify the new identity service binding/settings; add
 - No production deployment, public app submission, billing change, new API scope or unattended access was enabled.
 
 Still outstanding: attach order context to the actual ticket workflow with explicit database/workspace routing; authenticated customer verification and AI order access; theme app embed; real compliance delivery and uninstall/reinstall tests; approved billing, policies and reviewer materials. Current ticket backend tables are per-database and are not automatically partitioned by the app_users.workspace_id field. Do not treat that field alone as tenant isolation.
+
+
+## Read-only ticket context continuation — 12 December 2026
+
+- Added an optional ticket ID to the staging embedded order lookup. The new endpoint requires the Shopify session, linked active workspace administrator, fixed service binding and server-configured ticket workspace. It returns only a minimal ticket summary alongside one exact order number. The association is explicitly operator-selected; customer identity is not verified. No order mapping or customer messages are persisted.
+- Deployed the 85-test Shopify bundle through the Cloudflare editor; clipboard round-trip matched exactly. Active staging version `7317906d` was observed. The embedded development store visibly renders the optional ticket control, persisted Workspace connected state and both existing synthetic orders.
+- Inspected the old `novaradesk-workspace-staging` Worker and D1 binding read-only. Its live source uses a separate nonce/session login flow, and its isolated database contains staging-alpha and staging-beta ticket fixtures. It is incompatible with the current direct Google identity bridge without changes. No old service or records were changed or bound into Shopify.
+- Prepared `tickets/worker.js`, schema, configuration example and deployment instructions for a NEW internal-only `novaradesk-tickets-staging` service and separate synthetic D1 database. Its independent identity check, workspace-qualified SQL, public-host denial and read-only behavior have seven tests. Full suite: **92 tests passed**, with syntax/build checks passed.
+- Pending owner confirmation before creating the new identity service access and Shopify-to-ticket binding. Proposed access is limited to `novara-shopify-staging`, existing approved identity and a new synthetic ticket dataset; no production access. New ticket service and DB have NOT been created, configured or deployed. TICKET_WORKSPACE_ID and NOVARA_TICKETS remain unset, so live verified ticket context returns a configuration error.
+- Real successful ticket/order lookup and cross-workspace negative fixture tests remain pending configuration. Local tests must not be represented as live acceptance.
+- Production, billing, public App Store submission, scopes and unattended AI access remain unchanged.
