@@ -3,6 +3,7 @@ main = "src/worker.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
 [vars]
+TICKET_WORKSPACE_ID = "novara-shopify-staging"
 SHOPIFY_API_KEY = "817075945a261da7fc413a19b6582220"
 SHOPIFY_API_VERSION = "2026-10"
 GOOGLE_CLIENT_ID = "336502224847-jafsk347pho7kr929jlgf4uh10n7aveu.apps.googleusercontent.com"
@@ -21,3 +22,7 @@ migrations_dir = "migrations"
 [[services]]
 binding = "NOVARA_IDENTITY"
 service = "novaradesk-identity-staging"
+
+[[services]]
+binding = "NOVARA_TICKETS"
+service = "novaradesk-tickets-staging"

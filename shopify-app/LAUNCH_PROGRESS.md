@@ -79,3 +79,19 @@ Still outstanding: attach order context to the actual ticket workflow with expli
 - Pending owner confirmation before creating the new identity service access and Shopify-to-ticket binding. Proposed access is limited to `novara-shopify-staging`, existing approved identity and a new synthetic ticket dataset; no production access. New ticket service and DB have NOT been created, configured or deployed. TICKET_WORKSPACE_ID and NOVARA_TICKETS remain unset, so live verified ticket context returns a configuration error.
 - Real successful ticket/order lookup and cross-workspace negative fixture tests remain pending configuration. Local tests must not be represented as live acceptance.
 - Production, billing, public App Store submission, scopes and unattended AI access remain unchanged.
+
+
+## Ticket service enabled and verified — 12 December 2026
+
+This section supersedes the preceding prepared/not-enabled ticket notes. The owner explicitly approved the new isolated service access.
+
+- Created NEW D1 `novaradesk-tickets-staging`, ID `770735e0-9261-4cd5-b244-7bbda51f0c8f`. Created the tickets table and inserted both synthetic schema fixtures; Cloudflare console confirmed successful execution. No production or older workspace records copied or changed.
+- Created Worker `novaradesk-tickets-staging`, disabled its public workers.dev URL (preview URLs were already off), and configured no custom routes. Disabled invocation logging before real credential testing.
+- Saved DB binding to the exact new D1 ID, NOVARA_IDENTITY binding to the existing isolated identity Worker, and WORKSPACE_ID=`novara-shopify-staging`. Settings table confirmed both bindings.
+- Deployed tested `tickets/worker.js`; clipboard round-trip exactly matched source. Observed active version `bc3e71a5`.
+- Saved NOVARA_TICKETS binding on Shopify staging to this new service and TICKET_WORKSPACE_ID=`novara-shopify-staging`. Existing Shopify DB and identity binding retained.
+- Real embedded Google sign-in with the existing approved staging admin succeeded. Ticket 1 + exact order 1002 returned the synthetic ticket subject/open status and #1002 PAID/FULFILLED, USD 0. UI clearly stated the order was manually selected and customer identity was not verified.
+- Ticket 2, which belongs to another synthetic workspace, returned `Ticket not found in the linked workspace` and no order or ticket result.
+- Cleared temporary workspace access, retried ticket 1, and observed `Verify workspace access before looking up ticket context`; results remained empty and persisted store connection remained intact.
+- Local suite remains 92 passing tests, including 7 isolated service tests. No logic changes since the passing run; only deployment configuration and progress notes updated.
+- Still staging only. No production code/database change, billing activation, public App Store submission, API scope expansion, unattended AI access or automatic customer matching. Next launch gates remain customer verification/AI access, theme embed, real compliance/uninstall tests, billing and reviewer materials.
