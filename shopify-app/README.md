@@ -1,3 +1,13 @@
+# Current status
+
+See [LAUNCH_PROGRESS.md](LAUNCH_PROGRESS.md) for the 7 December 2026 implementation and live evidence. The older notes below describe the initial order-only foundation. Workspace linking code now exists, but its isolated identity binding is intentionally not enabled. This remains **not ready for public submission**.
+
+## Build and deploy
+
+Run `npm test` and `npm run check`. `npm run build` produces `dist/worker.mjs` for the Cloudflare dashboard editor. Apply every SQL migration before deploying the new Worker. The migration changes only the isolated staging database.
+
+Workspace linking additionally requires the internal-only adapter in `identity/`, its own new D1 database, explicitly approved test administrators and a Google client with the staging service origin authorized. It must never use production identity records. See LAUNCH_PROGRESS for outstanding authorization and real-browser tests.
+
 # NovaraDesk Shopify staging integration
 
 Separate embedded app service. Does not import, modify, call, or deploy the live index.html, test2.0.html or novara-cx-ai Worker. Do not merge this branch or deploy the existing Pages project as part of Shopify testing.
@@ -41,3 +51,4 @@ Official references checked 2026-10-31:
 - https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements
 - https://shopify.dev/docs/apps/build/authentication-authorization/implement-token-exchange
 - https://shopify.dev/docs/apps/build/cli-for-apps/app-configuration
+

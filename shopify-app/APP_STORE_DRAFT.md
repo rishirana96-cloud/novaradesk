@@ -19,3 +19,4 @@ Reviewer test sequence after staging is configured:
 6. Send valid/invalid signed compliance webhooks, retry deliveries and simulate DB failure. Invalid signatures must return 401; DB failure must return retryable 503.
 
 Pending listing assets: actual application screenshots, demo video if required, support contact, privacy URL, pricing, installation guide and validated review account instructions. Never include merchant credentials or tokens in this public file.
+

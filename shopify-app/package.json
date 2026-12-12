@@ -1,1 +1,13 @@
-{"name":"novaradesk-shopify","private":true,"type":"module","scripts":{"test":"node --test","check":"node --check src/worker.js"},"engines":{"node":">=22"}}
+{
+  "name": "novaradesk-shopify",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/worker.js && node --check src/page.js && node --check src/linking.js && npm run build && node --check dist/worker.mjs && node --check identity/worker.js && node --check src/ticket-context.js && node --check tickets/worker.js",
+    "build": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
