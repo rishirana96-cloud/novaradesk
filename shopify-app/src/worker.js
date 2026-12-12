@@ -68,11 +68,16 @@ export async function handle(request,env,fetcher=fetch){
  const url=new URL(request.url);
  if(url.pathname==='/health') return json({service:'novaradesk-shopify',status:'ok'});
  if(!env.SHOPIFY_API_KEY||!env.SHOPIFY_API_SECRET||!env.DB||!/^\d{4}-(01|04|07|10)$/.test(env.SHOPIFY_API_VERSION||'')) return json({error:'Shopify staging configuration required'},503);
- if(url.pathname==='/api/workspace/orders'&&request.method==='GET'){
+ if(['/api/workspace/orders','/api/workspace/session'].includes(url.pathname)&&request.method==='GET'){
  const shop=await authenticate((request.headers.get('authorization')||'').replace(/^Bearer /,''),env);
  const user=await workspaceIdentity(env,request.headers.get('x-novara-credential'));
  const link=await env.DB.prepare('SELECT workspace_id FROM workspace_links WHERE shop=?').bind(shop).first();
  if(!link||link.workspace_id!==user.workspace_id)return json({error:'This store is not connected to your workspace.'},403);
+ if(url.pathname==='/api/workspace/session'){
+ const access=await onlineAccess((request.headers.get('authorization')||'').replace(/^Bearer /,''),shop,env,fetcher);
+ if(!(access.associated_user_scope||'').split(',').includes('read_orders'))return json({error:'Your Shopify staff account needs order access'},403);
+ return json({verified:true,shop,workspace:user.workspace_id});
+ }
  return await orders(request,env,fetcher);
  }
  if(url.pathname.startsWith('/api/link')) return await linking(request,env,async requireOwner=>{
@@ -91,17 +96,27 @@ export async function handle(request,env,fetcher=fetch){
  if(url.pathname==='/api/orders'&&request.method==='GET') return await orders(request,env,fetcher);
  if(url.pathname==='/'&&request.method==='GET'){
  const shop=url.searchParams.get('shop');
- const csp=`default-src 'self'; script-src 'self' https://cdn.shopify.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.shopify.com https://*.myshopify.com; frame-ancestors https://admin.shopify.com${shopPattern.test(shop||'')?' https://'+shop:''}; base-uri 'none'; object-src 'none'`;
- return new Response(page(env.SHOPIFY_API_KEY),{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store','content-security-policy':csp,'referrer-policy':'no-referrer','x-content-type-options':'nosniff'}});
+ const csp=`default-src 'self'; script-src 'self' https://cdn.shopify.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com; frame-src https://accounts.google.com; connect-src 'self' https://*.shopify.com https://*.myshopify.com https://accounts.google.com; frame-ancestors https://admin.shopify.com${shopPattern.test(shop||'')?' https://'+shop:''}; base-uri 'none'; object-src 'none'`;
+ return new Response(page(env.SHOPIFY_API_KEY,env.GOOGLE_CLIENT_ID),{headers:{'content-type':'text/html;charset=utf-8','cache-control':'no-store','content-security-policy':csp,'referrer-policy':'no-referrer','x-content-type-options':'nosniff'}});
  }
  if(url.pathname==='/app.js'&&request.method==='GET') return new Response(client,{headers:{'content-type':'text/javascript','cache-control':'no-store'}});
  return json({error:'Not found'},404);
  }catch(e){if(e instanceof Response)return e; return json({error:'Service temporarily unavailable. Please retry.'},503);}
 }
-const client = `const form=document.querySelector('form'), status=document.querySelector('#order-status'), body=document.querySelector('tbody');
+const client = `let workspaceCredential='';
+const form=document.querySelector('form'), status=document.querySelector('#order-status'), body=document.querySelector('tbody');
 async function load(event){event?.preventDefault();const button=form.querySelector('button');button.disabled=true;status.textContent='Loading orders…';body.replaceChildren();
-try {if(!window.shopify)throw Error('Open NovaraDesk from your Shopify admin.');const token=await shopify.idToken();const response=await fetch('/api/orders?order='+encodeURIComponent(form.elements.order.value),{headers:{Authorization:'Bearer '+token}});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to load orders');for(const o of data.orders){const row=document.createElement('tr');for(const value of [o.name,new Date(o.createdAt).toLocaleDateString(),o.displayFinancialStatus,o.displayFulfillmentStatus,o.currentTotalPriceSet.shopMoney.amount+' '+o.currentTotalPriceSet.shopMoney.currencyCode]){const td=document.createElement('td');td.textContent=value;row.append(td)}body.append(row)}status.textContent=data.orders.length+' orders · '+data.shop;}catch(e){status.textContent=e.message}finally{button.disabled=false}}
+try {if(!window.shopify)throw Error('Open NovaraDesk from your Shopify admin.');const token=await shopify.idToken();const response=await fetch((workspaceCredential?'/api/workspace/orders':'/api/orders')+'?order='+encodeURIComponent(form.elements.order.value),{headers:{Authorization:'Bearer '+token,...(workspaceCredential?{'x-novara-credential':workspaceCredential}:{})}});const data=await response.json();if(!response.ok)throw Error(data.error||'Unable to load orders');for(const o of data.orders){const row=document.createElement('tr');for(const value of [o.name,new Date(o.createdAt).toLocaleDateString(),o.displayFinancialStatus,o.displayFulfillmentStatus,o.currentTotalPriceSet.shopMoney.amount+' '+o.currentTotalPriceSet.shopMoney.currencyCode]){const td=document.createElement('td');td.textContent=value;row.append(td)}body.append(row)}status.textContent=data.orders.length+' orders · '+data.shop;}catch(e){status.textContent=e.message}finally{button.disabled=false}}
 form.addEventListener('submit',load);load();
+const workspaceStatus=document.querySelector('#workspace-access-status'),clearWorkspace=document.querySelector('#clear-workspace');
+clearWorkspace.addEventListener('click',()=>{workspaceCredential='';clearWorkspace.disabled=true;workspaceStatus.textContent='Workspace access cleared.';body.replaceChildren();status.textContent='Use Find orders to load Shopify order context.'});
+async function verifyWorkspace(response){workspaceCredential='';clearWorkspace.disabled=true;body.replaceChildren();try{
+ const token=await shopify.idToken();const result=await fetch('/api/workspace/session',{headers:{Authorization:'Bearer '+token,'x-novara-credential':response.credential}});const data=await result.json();
+ if(!result.ok)throw Error(data.error||'Workspace access could not be verified');workspaceCredential=response.credential;clearWorkspace.disabled=false;workspaceStatus.textContent='Workspace access verified for '+data.shop+'. Order queries now check both accounts.';await load();
+}catch(e){workspaceStatus.textContent=e.message;status.textContent='Workspace access was not verified.'}}
+const googleClient=document.querySelector('meta[name=google-client-id]').content;
+if(window.shopify&&googleClient){const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;script.onload=()=>{google.accounts.id.initialize({client_id:googleClient,auto_select:false,callback:verifyWorkspace});google.accounts.id.renderButton(document.querySelector('#workspace-google'),{type:'standard',theme:'outline',size:'large'})};script.onerror=()=>{workspaceStatus.textContent='Google sign-in could not load. Refresh and try again.'};document.head.append(script)}else{workspaceStatus.textContent=window.shopify?'Workspace sign-in is not configured.':'Open NovaraDesk from your Shopify admin.'}
+
 const connectionStatus=document.querySelector('#connection-status'),connectLink=document.querySelector('#connect-link');
 async function connection(path='/api/link',method='GET'){
  if(!window.shopify)throw Error('Open NovaraDesk from your Shopify admin.');

@@ -53,3 +53,18 @@ This section supersedes the earlier “not deployed” notes for the identity ad
 - Browser recovery also timed out. No successful live workspace link has been claimed. No additional production deployment, scope expansion, merchant billing, retention schedule activation or App Store submission.
 
 Next: reconnect to Chrome; verify the new identity service binding/settings; add GOOGLE_CLIENT_ID and NOVARA_IDENTITY service binding on the Shopify staging Worker; test the approved Google sign-in and explicit connection consent. Existing permission for this exact staging setup remains valid; do not ask again unless scope changes.
+
+
+## Verified continuation — 12 December 2026
+
+- Opened the existing installed app in the development store. The persisted link showed **Workspace connected** on first load; the final confirmation from 7 December completed successfully.
+- Confirmed both development orders still load. No reconnect, uninstall or data reset was needed.
+- Implemented `/api/workspace/session` to validate the Google-authenticated active workspace administrator, persisted store/workspace association and the Shopify staff member's current `read_orders` scope.
+- Added embedded Google sign-in and clear-access controls. After verification the existing order form uses `/api/workspace/orders`, requiring both identities on every lookup. Google credentials remain in page memory, never localStorage, URLs or D1. This remains an interactive admin-only bridge; unattended AI access is not implemented.
+- Synced Wrangler staging configurations with the actual GOOGLE_CLIENT_ID, NOVARA_IDENTITY binding and separate identity database. Commented out the proposed retention trigger because no live schedule was authorized or enabled.
+- 69 tests pass, including three new session boundary checks. Worker/bundle/browser-script syntax checks pass.
+- Deployed tested bundle to isolated Shopify staging; clipboard round-trip exactly matched the tested bundle. Observed active version `fb167d2c`.
+- Real embedded Google sign-in using the approved account succeeded. UI reported **Workspace access verified for novaradesk-staging.myshopify.com**; order #1002 returned PAID/FULFILLED, USD 0, through the dual-identity endpoint. Clearing workspace access removed the temporary sign-in state and rendered results; persisted store link remained intact.
+- No production deployment, public app submission, billing change, new API scope or unattended access was enabled.
+
+Still outstanding: attach order context to the actual ticket workflow with explicit database/workspace routing; authenticated customer verification and AI order access; theme app embed; real compliance delivery and uninstall/reinstall tests; approved billing, policies and reviewer materials. Current ticket backend tables are per-database and are not automatically partitioned by the app_users.workspace_id field. Do not treat that field alone as tenant isolation.
