@@ -9517,17 +9517,6 @@ ORDER BY ticket_count DESC</textarea>
     ================================================== -->
     <section id="panel-workflows" class="view-panel">
         <div class="workflow-shell">
-            <header class="workflow-hero">
-                <div class="workflow-hero-copy">
-                    <span class="report-eyebrow">WORKFLOW AUTOMATION</span>
-                    <h2>Automate the moments that matter.</h2>
-                    <p>Turn customer signals into consistent actions across your support operation. Start from a template or build a workflow around the way your team works.</p>
-                    <div class="workflow-hero-meta"><span><i></i>No-code builder</span><span><i></i>Auditable runs</span><span><i></i>Human-in-the-loop</span></div>
-                </div>
-                <div class="workflow-hero-side">
-                    <div class="workflow-health-orb"><span>Automation health</span><strong id="workflowHealthLabel">Ready</strong><small id="workflowHealthDetail">No active workflows yet</small></div>
-                </div>
-            </header>
             <div class="workflow-kpis">
                 <article class="workflow-kpi"><span>Active workflows</span><strong id="workflowActiveKpi">0</strong><small>Currently monitoring events</small></article>
                 <article class="workflow-kpi"><span>Runs today</span><strong id="workflowRunsKpi">0</strong><small>Automation executions</small></article>
@@ -16592,8 +16581,7 @@ list.innerHTML=items.map(item=>`<article class="workflow-row" data-workflow-id="
     <button class="workflow-status ${escapeHtml(item.status)}" type="button" data-workflow-status title="Change workflow status">${escapeHtml(item.status.charAt(0).toUpperCase()+item.status.slice(1))}</button>
     <div class="workflow-row-actions">
         <button class="workflow-action" type="button" data-workflow-edit title="Edit workflow" aria-label="Edit ${escapeHtml(item.name)}"><svg viewBox="0 0 24 24"><path d="M4 20h4l11-11-4-4L4 16v4ZM13.5 6.5l4 4"/></svg></button>
-                <button class="workflow-action" type="button" data-workflow-test title="Run a safe test" aria-label="Run a safe test"><svg viewBox="0 0 24 24"><path d="m9 6 9 6-9 6V6Z"/></svg></button>
-<button class="workflow-action" type="button" data-workflow-copy title="Duplicate workflow" aria-label="Duplicate ${escapeHtml(item.name)}"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+        <button class="workflow-action" type="button" data-workflow-copy title="Duplicate workflow" aria-label="Duplicate ${escapeHtml(item.name)}"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
         <button class="workflow-action danger" type="button" data-workflow-delete title="Delete workflow" aria-label="Delete ${escapeHtml(item.name)}"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg></button>
     </div></article>`).join("");
 }
@@ -19214,54 +19202,7 @@ html[data-theme] body.sidebar-pinned #appSidebar.sidebar .brand,
 html[data-theme] body #appSidebar.sidebar:hover .brand {grid-template-columns:34px minmax(0,1fr)!important;}
 html[data-theme="light"] body #appSidebar.sidebar .brand img[src] {filter:brightness(.92);}
 </style>
-<style id="novaradesk-workflows-v2">
-#panel-workflows .workflow-hero{align-items:stretch;justify-content:space-between;padding:24px 26px;border:1px solid var(--border);border-radius:18px;background:linear-gradient(115deg,color-mix(in srgb,var(--bg-card) 98%,var(--accent) 2%),color-mix(in srgb,var(--surface) 92%,var(--accent) 8%))}
-#panel-workflows .workflow-hero-copy{display:flex!important;flex-direction:column;justify-content:center}
-.workflow-hero h2{font-size:28px;letter-spacing:-.045em}
-.workflow-hero p{max-width:610px;font-size:11px}
-.workflow-hero-meta{display:flex;flex-wrap:wrap;gap:14px;margin-top:15px;color:var(--text-secondary);font-size:9px;font-weight:750}
-.workflow-hero-meta span{display:inline-flex;align-items:center;gap:6px}.workflow-hero-meta i{width:6px;height:6px;border-radius:50%;background:var(--accent-light);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 12%,transparent)}
-.workflow-hero-side{display:flex;align-items:center;min-width:190px}.workflow-health-orb{width:100%;padding:17px 18px;border:1px solid color-mix(in srgb,var(--accent) 24%,var(--border));border-radius:14px;background:color-mix(in srgb,var(--accent) 7%,var(--bg-card));box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
-.workflow-health-orb span{display:block;color:var(--text-muted);font-size:8px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}.workflow-health-orb strong{display:block;margin-top:10px;color:var(--accent-light);font-size:20px;letter-spacing:-.03em}.workflow-health-orb small{display:block;margin-top:5px;color:var(--text-secondary);font-size:9px;line-height:1.35}
-.workflow-toolbar{grid-template-columns:minmax(230px,1fr) 155px auto auto;align-items:center}
-.workflow-action[data-workflow-test]{color:var(--accent-light)}.workflow-action[data-workflow-test]:hover{background:color-mix(in srgb,var(--accent) 10%,var(--bg-card))}
-.workflow-row{grid-template-columns:minmax(240px,1.4fr) minmax(190px,.9fr) minmax(170px,.8fr) 115px 105px auto}
-.workflow-row-actions{min-width:112px}
-@media(max-width:1100px){.workflow-toolbar{grid-template-columns:minmax(200px,1fr) 150px auto}.workflow-hero-side{min-width:170px}.workflow-row{grid-template-columns:minmax(220px,1.4fr) minmax(170px,1fr) 105px 105px auto}}
-@media(max-width:760px){.workflow-hero-side{width:100%;min-width:0}.workflow-toolbar{grid-template-columns:1fr}.workflow-row{grid-template-columns:1fr auto}.workflow-row-actions{min-width:0}}
-</style>
-<script id="novaradesk-workflows-v2-behaviour">
-(() => {
-  const workflowWorkspaceNotice = (message, tone="success") => {
-    let node=document.getElementById("workflowWorkspaceNotice");
-    if(!node){ node=document.createElement("div"); node.id="workflowWorkspaceNotice"; node.className="workflow-validation-toast"; document.body.appendChild(node); }
-    node.className="workflow-validation-toast show "+tone; node.textContent=message;
-    clearTimeout(workflowWorkspaceNotice.timer); workflowWorkspaceNotice.timer=setTimeout(()=>node.classList.remove("show"),2800);
-  };
-  const updateWorkflowHealth = () => {
-    const items=loadWorkflows(), active=items.filter(item=>item.status==="active").length;
-    const label=document.getElementById("workflowHealthLabel"), detail=document.getElementById("workflowHealthDetail");
-    if(label) label.textContent=active ? (active===items.length ? "All systems live" : "Needs attention") : "Ready";
-    if(detail) detail.textContent=active ? `${active} active workflow${active===1?"":"s"} monitoring events` : "No active workflows yet";
-  };
-  const originalRenderWorkflowWorkspace=window.renderWorkflowWorkspace;
-  if(typeof originalRenderWorkflowWorkspace==="function"){
-    window.renderWorkflowWorkspace=function(){ originalRenderWorkflowWorkspace(); updateWorkflowHealth(); };
-  }
-  document.addEventListener("click", event => {
-    const test=event.target.closest("[data-workflow-test]");
-    if(test){
-      const row=test.closest("[data-workflow-id]"), id=row?.dataset.workflowId, item=loadWorkflows().find(value=>value.id===id);
-      if(!item) return;
-      const history=loadWorkflowHistory();
-      history.unshift({id:workflowId(),workflowId:item.id,workflowName:item.name,summary:"Safe test run · no ticket changed",result:"success",createdAt:new Date().toISOString()});
-      window.NOVARA_LOCAL_STORAGE.setItem(WORKFLOW_HISTORY_KEY,JSON.stringify(history.slice(0,100)));
-      renderWorkflowWorkspace(); updateWorkflowHealth(); workflowWorkspaceNotice(`Test passed · ${item.name}`);
-    }
-  }, true);
-  document.addEventListener("DOMContentLoaded", updateWorkflowHealth);
-})();
-</script></body>
+</body>
 </html>
 
 
