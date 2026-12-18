@@ -9428,6 +9428,18 @@ ORDER BY ticket_count DESC</textarea>
                         </aside>
                     </div>
                     <label class="admin-status" style="display:inline-flex;align-items:center;gap:8px;margin-top:12px"><input id="testUseDraft" type="checkbox"> Use saved draft for test replies</label>
+<details class="chatbot-scenarios">
+  <summary>Saved test scenarios</summary>
+  <p>Compare draft and published replies using sample conversations. Scenarios are saved in this browser.</p>
+  <label>Saved scenario <select id="scenarioSelect"><option value="">New scenario</option></select></label>
+  <label>Name <input id="scenarioName" maxlength="100" placeholder="Delivery delay follow-up"></label>
+  <label>Customer messages <textarea id="scenarioMessages" rows="4" maxlength="8000" placeholder="One message per line. Use sample customer details."></textarea></label>
+  <label>Final reply must include <input id="scenarioIncludes" maxlength="200" placeholder="Optional phrase"></label>
+  <label>Final reply must avoid <input id="scenarioAvoids" maxlength="200" placeholder="Optional phrase"></label>
+  <div class="admin-command-actions"><button type="button" id="scenarioSave" class="admin-btn">Save scenario</button><button type="button" id="scenarioRun" class="admin-btn primary">Compare versions</button></div>
+  <p id="scenarioStatus" role="status"></p>
+  <div id="scenarioResults" class="scenario-results"></div>
+</details>
                 </div>
             </div>
             <div id="chatbotTab-instructions" class="admin-tab-panel">
@@ -19326,6 +19338,135 @@ html[data-theme="light"] body #appSidebar.sidebar .brand img[src] {filter:bright
     document.getElementById("chatbotTestInput")?.focus();
   });
   groups.forEach(id => new MutationObserver(filter).observe(document.getElementById(id), {childList:true,subtree:true}));
+})();
+</script>
+
+<style>
+.chatbot-scenarios{margin-top:16px;padding:14px;border:1px solid var(--border);border-radius:12px;color:var(--text)}
+.chatbot-scenarios summary{cursor:pointer;font-weight:700}
+.chatbot-scenarios label{display:grid;gap:5px;margin:10px 0;font-size:13px}
+.chatbot-scenarios :is(input,select,textarea){width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit}
+.scenario-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px}
+.scenario-results article{padding:12px;border:1px solid var(--border);border-radius:10px;overflow-wrap:anywhere}
+.scenario-results p{white-space:pre-wrap}
+</style>
+<script>
+(() => {
+  const get = id => document.getElementById(id);
+  const select = get("scenarioSelect");
+  const status = get("scenarioStatus");
+  const results = get("scenarioResults");
+  const run = get("scenarioRun");
+  const storageKey = "novaradesk_chatbot_test_scenarios";
+  const fields = ["Name", "Messages", "Includes", "Avoids"];
+  function readScenarios() {
+    try {
+      const stored = JSON.parse(window.NOVARA_LOCAL_STORAGE.getItem(storageKey) || "[]");
+      return Array.isArray(stored) ? stored.filter(item => item && typeof item.id === "string" && typeof item.Name === "string") : [];
+    } catch { return []; }
+  }
+  function loadOptions(selectedId = "") {
+    select.replaceChildren(new Option("New scenario", ""));
+    readScenarios().forEach(item => select.add(new Option(item.Name, item.id)));
+    select.value = selectedId;
+  }
+  function formValues() {
+    return Object.fromEntries(fields.map(field => [field, get("scenario" + field).value.trim()]));
+  }
+  select.addEventListener("change", () => {
+    const item = readScenarios().find(candidate => candidate.id === select.value);
+    fields.forEach(field => { get("scenario" + field).value = item?.[field] || ""; });
+    results.replaceChildren();
+    status.textContent = "";
+  });
+  get("scenarioSave").addEventListener("click", () => {
+    const values = formValues();
+    if (!values.Name || !values.Messages) {
+      status.textContent = "Enter a name and at least one customer message.";
+      return;
+    }
+    try {
+      const scenarios = readScenarios();
+      const existing = scenarios.findIndex(item => item.id === select.value);
+      const item = { ...values, id: existing < 0 ? crypto.randomUUID() : select.value };
+      if (existing < 0) {
+        if (scenarios.length >= 50) {
+          status.textContent = "You can save up to 50 scenarios. Select an existing scenario to edit it.";
+          return;
+        }
+        scenarios.push(item);
+      } else scenarios[existing] = item;
+      window.NOVARA_LOCAL_STORAGE.setItem(storageKey, JSON.stringify(scenarios));
+      loadOptions(item.id);
+      status.textContent = "Scenario saved.";
+    } catch {
+      status.textContent = "Could not save the scenario in this browser.";
+    }
+  });
+  async function evaluate(messages, useDraft) {
+    const history = [];
+    let version;
+    for (const message of messages) {
+      const response = await adminApi("/admin/chatbot/test", {
+        method: "POST",
+        body: JSON.stringify({ message, history, useDraft })
+      });
+      if (!response?.success || typeof response.reply !== "string") throw Error("The simulator returned no reply.");
+      if (version !== undefined && version !== response.promptVersion) throw Error("The prompt version changed during the run. Run the comparison again.");
+      version = response.promptVersion;
+      history.push({ role:"user", content:message }, { role:"assistant", content:response.reply });
+    }
+    return { version, history };
+  }
+  function renderOutcome(index, outcome, expected) {
+    const card = document.createElement("article");
+    const heading = document.createElement("strong");
+    heading.textContent = index === 0 ? "Published" : "Saved draft";
+    card.append(heading);
+    const detail = document.createElement("p");
+    if (outcome.status === "rejected") {
+      detail.textContent = outcome.reason?.message || "The simulation failed.";
+      card.append(detail);
+      return card;
+    }
+    const { version, history } = outcome.value;
+    const final = history.at(-1).content.toLowerCase();
+    const includes = !expected.Includes || final.includes(expected.Includes.toLowerCase());
+    const avoids = !expected.Avoids || !final.includes(expected.Avoids.toLowerCase());
+    const verdict = expected.Includes || expected.Avoids ? (includes && avoids ? "Phrase checks passed" : "Phrase checks failed") : "No phrase checks";
+    detail.textContent = "Version " + (version ?? "unknown") + " · " + verdict;
+    card.append(detail);
+    if (!includes || !avoids) {
+      const failure = document.createElement("p");
+      failure.textContent = [!includes && 'Missing: ' + expected.Includes, !avoids && 'Found prohibited phrase: ' + expected.Avoids].filter(Boolean).join("\n");
+      card.append(failure);
+    }
+    history.forEach(turn => {
+      const message = document.createElement("p");
+      message.textContent = (turn.role === "user" ? "Customer: " : "Chatbot: ") + turn.content;
+      card.append(message);
+    });
+    return card;
+  }
+  run.addEventListener("click", async () => {
+    const expected = formValues();
+    const messages = expected.Messages.split(/\r?\n/).map(message => message.trim()).filter(Boolean);
+    if (!messages.length || messages.length > 6 || messages.some(message => message.length > 4000)) {
+      status.textContent = "Enter 1–6 messages, each no more than 4,000 characters.";
+      return;
+    }
+    run.disabled = true;
+    results.replaceChildren();
+    status.textContent = "Testing published and saved draft versions…";
+    try {
+      const outcomes = await Promise.allSettled([evaluate(messages, false), evaluate(messages, true)]);
+      results.replaceChildren(...outcomes.map((outcome, index) => renderOutcome(index, outcome, expected)));
+      status.textContent = outcomes.every(outcome => outcome.status === "fulfilled") ? "Comparison complete." : "A version could not complete the test. See the results.";
+    } finally {
+      run.disabled = false;
+    }
+  });
+  loadOptions();
 })();
 </script>
 </body>
