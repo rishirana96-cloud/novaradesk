@@ -9402,7 +9402,7 @@ ORDER BY ticket_count DESC</textarea>
             <div id="chatbotTab-overview" class="admin-tab-panel active">
                 <div class="admin-card live-chatbot-card">
                     <div class="live-chatbot-head">
-                        <div><span class="live-chatbot-kicker">Published chatbot preview</span><h3>Test your chatbot</h3><p>See how customers experience your currently published configuration.</p></div>
+                        <div><span class="live-chatbot-kicker">Published chatbot preview</span><h3>Test your chatbot</h3><p>Test the published configuration or select your saved draft.</p></div>
                         <button id="chatbotTestReset" class="admin-btn chatbot-test-reset" type="button" aria-label="Reset conversation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4m0 0h4M4.5 4.5A8 8 0 1 1 4 13"/></svg><span>Reset conversation</span></button>
                     </div>
                     <div class="chatbot-simulator-grid">
@@ -9427,10 +9427,16 @@ ORDER BY ticket_count DESC</textarea>
                             </div>
                         </aside>
                     </div>
-                    <input id="testUseDraft" type="checkbox" hidden>
+                    <label class="admin-status" style="display:inline-flex;align-items:center;gap:8px;margin-top:12px"><input id="testUseDraft" type="checkbox"> Use saved draft for test replies</label>
                 </div>
             </div>
             <div id="chatbotTab-instructions" class="admin-tab-panel">
+<section class="instruction-studio" aria-label="Instruction workspace">
+  <div class="instruction-studio-top"><div><h3>Instruction workspace</h3><p>Find a policy, review edits against the published version, and open the chatbot simulator.</p></div>
+  <div class="admin-command-actions"><button type="button" id="instructionReview" class="admin-btn" aria-expanded="false" aria-controls="instructionReviewPanel">Review changes</button><button type="button" id="instructionTest" class="admin-btn">Open test chat</button></div></div>
+  <div class="instruction-studio-tools"><label>Find instruction <input type="search" id="instructionSearch" placeholder="Search sections and instruction text"></label><label>Jump to section <select id="instructionJump" data-native-select><option value="">Choose a section</option></select></label><span id="instructionSearchStatus" role="status"></span></div>
+  <div id="instructionReviewPanel" hidden></div>
+</section>
                 <section class="chatbot-rule-builder" aria-labelledby="chatbotRulesTitle">
                     <header class="chatbot-rule-header">
                         <div>
@@ -19202,6 +19208,113 @@ html[data-theme] body.sidebar-pinned #appSidebar.sidebar .brand,
 html[data-theme] body #appSidebar.sidebar:hover .brand {grid-template-columns:34px minmax(0,1fr)!important;}
 html[data-theme="light"] body #appSidebar.sidebar .brand img[src] {filter:brightness(.92);}
 </style>
+
+<style>
+.instruction-studio{padding:20px;border:1px solid var(--border);border-radius:16px;background:var(--bg-card);margin-bottom:16px}
+.instruction-studio-top,.instruction-studio-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.instruction-studio h3{margin:0;font-size:17px;color:var(--text)}
+.instruction-studio p,.instruction-studio-tools label,#instructionSearchStatus{color:var(--text-secondary);font-size:12px}
+.instruction-studio-tools{margin-top:14px;justify-content:flex-start}
+.instruction-studio-tools label{display:grid;gap:5px;flex:1;min-width:min(200px,100%)}
+.instruction-studio-tools input,.instruction-studio-tools select{width:100%;min-height:38px;padding:8px 10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:9px;font:inherit}
+#chatbotTab-instructions .instruction-filtered{display:none!important}
+#instructionReviewPanel{margin-top:16px;border-top:1px solid var(--border);padding-top:12px}
+#instructionReviewPanel details{padding:10px 0;border-bottom:1px solid var(--border)}
+#instructionReviewPanel summary{cursor:pointer;font-weight:650;color:var(--text)}
+.instruction-diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin-top:10px}
+.instruction-diff pre{margin:0;padding:10px;border-radius:8px;background:var(--surface);color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:12px}
+</style>
+<script>
+(() => {
+  const panel = document.getElementById("chatbotTab-instructions");
+  const search = document.getElementById("instructionSearch");
+  const jump = document.getElementById("instructionJump");
+  const review = document.getElementById("instructionReviewPanel");
+  const toggle = document.getElementById("instructionReview");
+  const fields = [...panel.querySelectorAll("[data-prompt-field]")];
+  const title = field => field.closest(".prompt-section").querySelector("strong").textContent;
+  const sections = fields.filter(field => field.dataset.promptField !== "custom_instructions");
+  const groups = ["chatbotRuleList", "customInstructionCards"];
+  sections.forEach(field => jump.add(new Option(title(field), field.dataset.promptField)));
+  jump.add(new Option("Conditional rules", groups[0]));
+  jump.add(new Option("Custom instructions", groups[1]));
+  function filter() {
+    const query = search.value.trim().toLowerCase();
+    const entries = sections.map(field => [field.closest(".prompt-section"), field.value]);
+    groups.forEach(id => {
+      document.getElementById(id).querySelectorAll(":scope > *").forEach(node => {
+        entries.push([node, [...node.querySelectorAll("input,textarea,select")].map(input => input.selectedOptions?.[0]?.text || input.value).join(" ")]);
+      });
+    });
+    let matches = 0;
+    entries.forEach(([node, value]) => {
+      const match = (node.textContent + " " + value).toLowerCase().includes(query);
+      node.classList.toggle("instruction-filtered", !match);
+      if (match) matches++;
+    });
+    document.getElementById("instructionSearchStatus").textContent = query ? matches + " matches" : "";
+  }
+  function renderReview() {
+    review.replaceChildren();
+    const published = typeof chatbotControlState === "undefined" ? null : chatbotControlState?.published;
+    const current = promptPayload();
+    const changed = fields.filter(field => {
+      const key = field.dataset.promptField;
+      return String(published?.[key] || "").trim() !== current[key];
+    });
+    const note = document.createElement("p");
+    note.textContent = (published ? "Compared with published version " + published.version_number + ". " : "No published baseline. ") + changed.length + " changed sections.";
+    review.append(note);
+    changed.forEach(field => {
+      const key = field.dataset.promptField;
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = key === "custom_instructions" ? "Custom instructions and conditional rules" : title(field);
+      const diff = document.createElement("div");
+      diff.className = "instruction-diff";
+      [["Published", published?.[key]], ["Current editor", current[key]]].forEach(([heading, value]) => {
+        const column = document.createElement("div");
+        const label = document.createElement("strong");
+        label.textContent = heading;
+        const body = document.createElement("pre");
+        body.textContent = value || "Empty";
+        column.append(label, body);
+        diff.append(column);
+      });
+      details.append(summary, diff);
+      review.append(details);
+    });
+  }
+  search.addEventListener("input", filter);
+  jump.addEventListener("change", () => {
+    const field = sections.find(item => item.dataset.promptField === jump.value);
+    const target = field || (groups.includes(jump.value) && document.getElementById(jump.value));
+    if (!target) return;
+    search.value = "";
+    filter();
+    target.scrollIntoView({block:"center"});
+    (field || target.querySelector("input,textarea,button") || document.getElementById(jump.value === groups[0] ? "chatbotAddRule" : "addCustomInstruction"))?.focus({preventScroll:true});
+    jump.value = "";
+  });
+  toggle.addEventListener("click", () => {
+    review.hidden = !review.hidden;
+    toggle.setAttribute("aria-expanded", String(!review.hidden));
+    if (!review.hidden) renderReview();
+  });
+  panel.addEventListener("input", event => {
+    if (event.target === search) return;
+    if (!review.hidden) {
+      review.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.getElementById("instructionTest").addEventListener("click", () => {
+    document.querySelector('[aria-controls="chatbotTab-overview"]')?.click();
+    document.getElementById("chatbotTestInput")?.focus();
+  });
+  groups.forEach(id => new MutationObserver(filter).observe(document.getElementById(id), {childList:true,subtree:true}));
+})();
+</script>
 </body>
 </html>
 
