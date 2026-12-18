@@ -474,7 +474,7 @@ Novara CX can discuss website and messaging-channel deployments. Never claim a s
       }
     }
 
-    async function retrieveKnowledgeContext(question) {
+    async function retrieveKnowledgeContext(question, { countUsage = true } = {}) {
       try {
         await ensureAiControlTables();
         const terms = [...new Set(String(question || '').toLowerCase().match(/[a-z0-9₹]+/g) || [])].filter(term => term.length > 2);
@@ -491,7 +491,7 @@ Novara CX can discuss website and messaging-channel deployments. Never claim a s
               ORDER BY relevance ASC, a.priority DESC LIMIT 5`).bind(matchQuery).all();
             const matches = fts.results || [];
             if (matches.length) {
-              await env.DB.batch(matches.map(article => env.DB.prepare(`UPDATE knowledge_articles SET usage_count = usage_count + 1 WHERE id = ?`).bind(article.id)));
+              if (countUsage) await env.DB.batch(matches.map(article => env.DB.prepare(`UPDATE knowledge_articles SET usage_count = usage_count + 1 WHERE id = ?`).bind(article.id)));
               return matches.map(article => `[${article.title}]\n${article.content}`).join('\n\n');
             }
           } catch (ftsError) {
@@ -510,7 +510,7 @@ Novara CX can discuss website and messaging-channel deployments. Never claim a s
           return { ...article, score };
         }).filter(article => article.score >= 1).sort((a, b) => b.score - a.score).slice(0, 5);
         if (!ranked.length) return '';
-        await env.DB.batch(ranked.map(article => env.DB.prepare(`UPDATE knowledge_articles SET usage_count = usage_count + 1 WHERE id = ?`).bind(article.id)));
+        if (countUsage) await env.DB.batch(ranked.map(article => env.DB.prepare(`UPDATE knowledge_articles SET usage_count = usage_count + 1 WHERE id = ?`).bind(article.id)));
         return ranked.map(article => `[${article.title}]\n${article.content}`).join('\n\n');
       } catch (error) {
         console.error('Knowledge retrieval error:', error);
@@ -3357,11 +3357,21 @@ Novara CX can discuss website and messaging-channel deployments. Never claim a s
           const runtime = await getChatbotRuntimeConfig();
           const draft = body?.useDraft ? await env.DB.prepare(`SELECT * FROM chatbot_prompt_versions WHERE profile_id=1 AND status='draft' ORDER BY version_number DESC LIMIT 1`).first() : null;
           const system = draft?.compiled_prompt || runtime.prompt || "You are a helpful Novara CX assistant.";
-          const knowledge = await retrieveKnowledgeContext(message);
+          if (body?.useDraft && !draft?.compiled_prompt) {
+            return new Response(JSON.stringify({ error: "Save an instruction draft before testing it." }), {
+              status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" }
+            });
+          }
+          const history = Array.isArray(body?.history) ? body.history.slice(-12)
+            .filter(turn => (turn?.role === "user" || turn?.role === "assistant") && typeof turn.content === "string")
+            .map(turn => ({ role: turn.role, content: turn.content.trim().slice(0, 4000) }))
+            .filter(turn => turn.content) : [];
+          const previousQuestion = history.filter(turn => turn.role === "user").at(-1)?.content;
+          const knowledge = await retrieveKnowledgeContext([message, previousQuestion].filter(Boolean).join(" ").slice(0, 5000), { countUsage: false });
           const started = Date.now();
           const output = await callConfiguredModel({
             provider: runtime.profile.provider, model: runtime.profile.model,
-            messages: [{ role: "system", content: `${system}\n\nMANDATORY RESPONSE FORMATTING\nUse Markdown **bold** naturally for short headings, plan names, prices, key facts and important distinctions. Use Markdown *italics* sparingly for qualifications, caveats or gentle emphasis. Emphasize only short phrases that improve scanning, never whole responses. Always use paired, valid Markdown markers.\n\nMANDATORY HUMAN HANDOFF RULE\nAsk only for the customer's name. Never ask for a phone number or contact consent.${knowledge ? `\n\nPUBLISHED KNOWLEDGE\n${knowledge}` : ""}` }, { role: "user", content: message }],
+            messages: [{ role: "system", content: `${system}\n\nMANDATORY RESPONSE FORMATTING\nUse Markdown **bold** naturally for short headings, plan names, prices, key facts and important distinctions. Use Markdown *italics* sparingly for qualifications, caveats or gentle emphasis. Emphasize only short phrases that improve scanning, never whole responses. Always use paired, valid Markdown markers.\n\nMANDATORY HUMAN HANDOFF RULE\nAsk only for the customer's name. Never ask for a phone number or contact consent.${knowledge ? `\n\nPUBLISHED KNOWLEDGE\n${knowledge}` : ""}` }, ...history, { role: "user", content: message }],
             temperature: runtime.profile.temperature, maxTokens: runtime.profile.max_tokens, timeoutMs: runtime.profile.timeout_ms
           });
           return new Response(JSON.stringify({ success: true, reply: output.text, provider: output.provider, model: output.model,

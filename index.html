@@ -16311,14 +16311,23 @@ try {
     await loadChatbotControlCentre(true);
 } catch (error) { status.textContent = error.message; }
 }
+let chatbotTestBusy = false;
+const chatbotTestHistory = [];
+document.getElementById("testUseDraft")?.addEventListener("change", () => document.getElementById("chatbotTestReset")?.click());
 async function sendChatbotTest() {
-const input = document.getElementById("chatbotTestInput"); const message = input.value.trim(); if (!message) return;
+const input = document.getElementById("chatbotTestInput"); const message = input.value.trim(); if (!message || chatbotTestBusy) return;
+chatbotTestBusy = true;
+const sendButton = document.getElementById("chatbotTestSend");
+if (sendButton) sendButton.disabled = true;
 const thread = document.getElementById("chatbotTestThread");
 document.getElementById("chatbotStarterPrompts")?.classList.add("hidden");
 thread.insertAdjacentHTML("beforeend", `<div class="test-message user">${escapeHtml(message)}</div>`); input.value = ""; thread.scrollTop = thread.scrollHeight;
 const pending = document.createElement("div"); pending.className="test-message ai"; pending.textContent="Thinking…"; thread.appendChild(pending);
 try {
-    const result = await adminApi("/admin/chatbot/test", { method:"POST", body:JSON.stringify({ message, useDraft:document.getElementById("testUseDraft").checked }) });
+    const result = await adminApi("/admin/chatbot/test", { method:"POST", body:JSON.stringify({ message, history: chatbotTestHistory.slice(-12), useDraft:document.getElementById("testUseDraft").checked }) });
+    if (!pending.isConnected) return;
+    chatbotTestHistory.push({ role:"user", content:message }, { role:"assistant", content:String(result.reply || "") });
+    if (chatbotTestHistory.length > 12) chatbotTestHistory.splice(0, chatbotTestHistory.length - 12);
     pending.innerHTML = renderSafeMarkdown(result.reply);
     pending.insertAdjacentHTML("afterend", `<div class="test-response-meta">${Math.round(result.responseTimeMs)} ms · Prompt v${escapeHtml(String(result.promptVersion))} · Knowledge ${result.knowledgeUsed ? "used" : "not used"}</div>`);
     const confidenceRaw=Number(result.confidence);
@@ -16326,6 +16335,10 @@ const confidence=Number.isFinite(confidenceRaw)?`${Math.round(confidenceRaw<=1?c
 const escalation=result.escalated===true||result.resolution_status==="escalated"?"Human handoff":result.escalated===false?"Not required":"Not triggered";
 document.getElementById("chatbotTestMeta").innerHTML = `<div class="test-meta-item"><span>Detected intent</span><strong>${escapeHtml(result.intent||"Not returned")}</strong></div><div class="test-meta-item"><span>AI confidence</span><strong>${escapeHtml(confidence)}</strong></div><div class="test-meta-item"><span>Escalation</span><strong>${escapeHtml(escalation)}</strong></div><div class="test-meta-item"><span>Response time</span><strong>${Math.round(result.responseTimeMs)} ms</strong></div>`;
 } catch (error) { pending.textContent = error.message; }
+finally {
+    chatbotTestBusy = false;
+    if (sendButton) sendButton.disabled = false;
+}
 thread.scrollTop = thread.scrollHeight;
 }
 document.getElementById("chatbotTabs")?.addEventListener("click", event => { const tab=event.target.closest("[data-chatbot-tab]"); if(!tab)return; document.querySelectorAll("#chatbotTabs .admin-tab").forEach(item=>{item.classList.remove("active");item.setAttribute("aria-selected","false")}); document.querySelectorAll("#panel-chatbot .admin-tab-panel").forEach(item=>item.classList.remove("active")); tab.classList.add("active"); tab.setAttribute("aria-selected","true"); document.getElementById(`chatbotTab-${tab.dataset.chatbotTab}`)?.classList.add("active"); });
@@ -16340,7 +16353,7 @@ document.getElementById("chatbotTestSend")?.addEventListener("click",sendChatbot
 document.getElementById("chatbotStarterPrompts")?.addEventListener("click",event=>{const button=event.target.closest("[data-chatbot-starter]");if(!button)return;const input=document.getElementById("chatbotTestInput");input.value=button.dataset.chatbotStarter;sendChatbotTest();});
 document.getElementById("chatbotTestInput")?.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();sendChatbotTest();}});
 document.getElementById("chatbotTestInput")?.addEventListener("input",event=>{event.target.style.height="auto";event.target.style.height=`${Math.min(event.target.scrollHeight,130)}px`;});
-document.getElementById("chatbotTestReset")?.addEventListener("click",()=>{document.getElementById("chatbotTestThread").innerHTML='<div class="test-message ai">Hello! How can I help you today?</div>';const prompts=document.getElementById("chatbotStarterPrompts");prompts?.classList.remove("hidden");const state=chatbotControlState||{},profile=state.profile||{},published=state.published,raw=String(profile.model||"");const friendly=raw?raw.split("-").map(part=>part.toLowerCase()==="deepseek"?"DeepSeek":part.charAt(0).toUpperCase()+part.slice(1)).join(" "):"—";document.getElementById("chatbotTestMeta").innerHTML=`<div class="test-meta-item"><span>Detected intent</span><strong>Waiting for message</strong></div><div class="test-meta-item"><span>AI confidence</span><strong>—</strong></div><div class="test-meta-item"><span>Escalation</span><strong>Not evaluated</strong></div><div class="test-meta-item"><span>Response time</span><strong>—</strong></div>`;const input=document.getElementById("chatbotTestInput");input.value="";input.style.height="auto";input.focus();});
+document.getElementById("chatbotTestReset")?.addEventListener("click",()=>{chatbotTestHistory.length = 0;document.getElementById("chatbotTestThread").innerHTML='<div class="test-message ai">Hello! How can I help you today?</div>';const prompts=document.getElementById("chatbotStarterPrompts");prompts?.classList.remove("hidden");const state=chatbotControlState||{},profile=state.profile||{},published=state.published,raw=String(profile.model||"");const friendly=raw?raw.split("-").map(part=>part.toLowerCase()==="deepseek"?"DeepSeek":part.charAt(0).toUpperCase()+part.slice(1)).join(" "):"—";document.getElementById("chatbotTestMeta").innerHTML=`<div class="test-meta-item"><span>Detected intent</span><strong>Waiting for message</strong></div><div class="test-meta-item"><span>AI confidence</span><strong>—</strong></div><div class="test-meta-item"><span>Escalation</span><strong>Not evaluated</strong></div><div class="test-meta-item"><span>Response time</span><strong>—</strong></div>`;const input=document.getElementById("chatbotTestInput");input.value="";input.style.height="auto";input.focus();});
 document.getElementById("viewCompiledPrompt")?.addEventListener("click",()=>{if(!validateConditionalPromptRules())return;const text=Object.entries(promptPayload()).filter(([,value])=>value).map(([key,value])=>`${key.replaceAll("_"," ").toUpperCase()}\n${value}`).join("\n\n");const modal=document.createElement("div");modal.className="data-explorer-backdrop open";modal.innerHTML=`<section class="data-explorer-dialog" style="height:min(760px,90vh)"><header class="data-explorer-head"><div><span class="report-eyebrow">Prompt preview</span><h2>Compiled system instructions</h2><p>Preview only · secrets and dynamic customer context are never included.</p></div><button class="ticket-close" type="button">✕</button></header><div style="padding:20px;overflow:auto;white-space:pre-wrap;line-height:1.65;font-size:12px">${escapeHtml(text)}</div></section>`;document.body.appendChild(modal);modal.querySelector("button").onclick=()=>modal.remove();modal.onclick=e=>{if(e.target===modal)modal.remove();};});
 /* =====================================================
    KNOWLEDGE BASE MANAGER
