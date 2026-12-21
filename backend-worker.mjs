@@ -1,3 +1,4 @@
+import { handleGmail } from "./gmail-channel.mjs";
 
 // ==========================================
 // NOVARA CX — AI Chatbot Worker
@@ -1193,6 +1194,18 @@ Novara CX can discuss website and messaging-channel deployments. Never claim a s
 
     const authUrl = new URL(request.url);
     const authPath = authUrl.pathname;
+
+    // Gmail staging only: preserve all existing login and channel routes.
+    if (authPath.startsWith("/integrations/gmail/")) {
+      if (env.MODOANTE_DEMO || env.GMAIL_STAGING !== "true") return jsonResponse({error:"Gmail staging is unavailable."},404);
+      const callback = authPath === "/integrations/gmail/callback" && request.method === "GET";
+      const auth = callback ? {} : await authenticateActiveUser();
+      if (!callback && !auth.user) return jsonResponse({error:auth.error || "Sign in required."},auth.status || 401);
+      const response = await handleGmail(request,env,auth.user);
+      const headers = new Headers(response.headers);
+      Object.entries(corsHeaders).forEach(([k,v])=>headers.set(k,v));
+      return new Response(response.body,{status:response.status,headers});
+    }
 
     if (request.method === "POST" && authPath === "/auth/google") {
       try {
