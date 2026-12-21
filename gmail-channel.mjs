@@ -77,7 +77,8 @@ async function initialize(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS gmail_oauth_states (state_hash TEXT PRIMARY KEY, workspace TEXT NOT NULL, user_id INTEGER NOT NULL, verifier TEXT NOT NULL, expires_at INTEGER NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS gmail_connections (workspace TEXT PRIMARY KEY, mailbox TEXT NOT NULL, refresh_cipher TEXT NOT NULL, connected_at INTEGER NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS gmail_messages (workspace TEXT NOT NULL, id TEXT NOT NULL, thread_id TEXT NOT NULL, payload TEXT NOT NULL, received_at INTEGER NOT NULL, PRIMARY KEY(workspace,id))"),
-    db.prepare("CREATE TABLE IF NOT EXISTS gmail_reply_attempts (workspace TEXT NOT NULL, request_id TEXT NOT NULL, message_id TEXT NOT NULL, status TEXT NOT NULL, sent_id TEXT, PRIMARY KEY(workspace,request_id))")
+    db.prepare("CREATE TABLE IF NOT EXISTS gmail_reply_attempts (workspace TEXT NOT NULL, request_id TEXT NOT NULL, message_id TEXT NOT NULL, status TEXT NOT NULL, sent_id TEXT, PRIMARY KEY(workspace,request_id))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS gmail_outbound_messages (workspace TEXT NOT NULL,id TEXT NOT NULL,thread_id TEXT NOT NULL,payload TEXT NOT NULL,sent_at INTEGER NOT NULL,PRIMARY KEY(workspace,id))")
   ]);
 }
 // Auth must be supplied by NovaraDesk's active-session verifier.
@@ -125,7 +126,7 @@ export async function handleGmail(request,env,user) {
     if(action==="disconnect") {
       const revoke=await fetch("https://oauth2.googleapis.com/revoke",{method:"POST",body:new URLSearchParams({token:refresh})});
       if(!revoke.ok && revoke.status!==400) return response({error:"Google revocation failed; retry"},502);
-      await db.batch(["gmail_connections","gmail_messages","gmail_reply_attempts","gmail_oauth_states"].map(t=>db.prepare("DELETE FROM "+t+" WHERE workspace=?").bind(workspace)));
+      await db.batch(["gmail_connections","gmail_messages","gmail_reply_attempts","gmail_oauth_states","gmail_outbound_messages"].map(t=>db.prepare("DELETE FROM "+t+" WHERE workspace=?").bind(workspace)));
       return response({connected:false});
     }
     const grant=await oauthRequest(env,{refresh_token:refresh,grant_type:"refresh_token"});
@@ -137,6 +138,7 @@ export async function handleGmail(request,env,user) {
         if(token)q.set("pageToken",token);
         const list=await gmail(grant.access_token,"/messages?"+q);
         for(const item of list.messages||[]) {
+          if(await db.prepare("SELECT id FROM gmail_messages WHERE workspace=? AND id=?").bind(workspace,item.id).first())continue;
           const m=normalizeMessage(await gmail(grant.access_token,"/messages/"+encodeURIComponent(item.id)+"?format=full"));
           if(!eligible(m,connection.connected_at)) continue;
           const result=await db.prepare("INSERT OR IGNORE INTO gmail_messages VALUES(?,?,?,?,?)").bind(workspace,m.id,m.threadId,JSON.stringify(m),m.receivedAt).run();
@@ -156,7 +158,11 @@ export async function handleGmail(request,env,user) {
       if(!claim.meta.changes)return response({error:"This reply was already attempted. Check Gmail before retrying."},409);
       // Ambiguous send failures remain pending, preventing duplicate sends on retry.
       const sent=await gmail(grant.access_token,"/messages/send",{method:"POST",body:JSON.stringify(raw)});
-      await db.prepare("UPDATE gmail_reply_attempts SET status='sent',sent_id=? WHERE workspace=? AND request_id=?").bind(sent.id,workspace,requestId).run();
+      const sentAt=Date.now();
+      await db.batch([
+        db.prepare("UPDATE gmail_reply_attempts SET status='sent',sent_id=? WHERE workspace=? AND request_id=?").bind(sent.id,workspace,requestId),
+        db.prepare("INSERT OR IGNORE INTO gmail_outbound_messages VALUES(?,?,?,?,?)").bind(workspace,sent.id,sent.threadId,JSON.stringify({id:sent.id,threadId:sent.threadId,text}),sentAt)
+      ]);
       return response({sent:true,id:sent.id,threadId:sent.threadId});
     }
     return response({error:"Unknown Gmail action"},404);
