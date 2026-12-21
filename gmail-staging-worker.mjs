@@ -9,7 +9,8 @@ const headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Con
 const redirect=(location,cookies=[])=>{const h=new Headers({...headers,Location:location});for(const c of cookies)h.append('Set-Cookie',c);return new Response(null,{status:303,headers:h});};
 const error=(message,status)=>new Response(message,{status,headers});
 async function decodeCookie(req,env,name){try{const value=JSON.parse(await unseal(env.GMAIL_TOKEN_KEY,cookie(req,name),name));return value.exp>Date.now()?value:null;}catch{return null;}}
-const sameOrigin=(req,url)=>req.headers.get('Origin')===url.origin;
+// Strict referrer policy can make navigation POST Origin null; Fetch Metadata still authenticates the browser's same-origin context.
+const sameOrigin=(req,url)=>{const origin=req.headers.get('Origin');return origin===url.origin||((!origin||origin==='null')&&req.headers.get('Sec-Fetch-Site')==='same-origin');};
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function page(loggedIn){
   const nonce=random();
