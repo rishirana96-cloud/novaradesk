@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from './gmail-staging-worker.mjs';
+import {b64url,seal} from './gmail-channel.mjs';
+const origin='https://gmail-staging.example.com',redirect=origin+'/integrations/gmail/callback';
+const env={GMAIL_STAGING:'true',GMAIL_CLIENT_ID:'client',GMAIL_CLIENT_SECRET:'secret',GMAIL_TOKEN_KEY:b64url(crypto.getRandomValues(new Uint8Array(32))),GMAIL_TEST_WORKSPACE:'stage',GMAIL_TEST_MAILBOX:'test@example.com',GMAIL_REDIRECT_URI:redirect,GMAIL_DB:{}};
+const req=(path,opts={})=>new Request(origin+path,opts);
+test('health shows readiness without secrets',async()=>{const r=await worker.fetch(req('/health'),env);assert.deepEqual(await r.json(),{service:'novaradesk-gmail-staging',ready:true});});
+test('unauthenticated channel calls fail closed',async()=>{const r=await worker.fetch(req('/integrations/gmail/status',{method:'POST',headers:{Origin:origin}}),env);assert.equal(r.status,403);});
+test('login starts OAuth with only identity scopes, PKCE and secure state cookie',async()=>{const r=await worker.fetch(req('/auth/start',{method:'POST',headers:{Origin:origin}}),env);assert.equal(r.status,303);let params=new URL(r.headers.get('location')).searchParams;assert.equal(params.get('scope'),'openid email');assert.equal(params.get('code_challenge_method'),'S256');assert.match(r.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Lax/);});
+test('rejects cross-origin POST even with valid session',async()=>{let session=await seal(env.GMAIL_TOKEN_KEY,JSON.stringify({email:env.GMAIL_TEST_MAILBOX,exp:Date.now()+10000}),'gmail_stage_session');const r=await worker.fetch(req('/integrations/gmail/start',{method:'POST',headers:{Origin:'https://evil.example',Cookie:'gmail_stage_session='+session}}),env);assert.equal(r.status,403);});
+test('expired session shows sign-in',async()=>{let session=await seal(env.GMAIL_TOKEN_KEY,JSON.stringify({email:env.GMAIL_TEST_MAILBOX,exp:Date.now()-1}),'gmail_stage_session');const r=await worker.fetch(req('/',{headers:{Cookie:'gmail_stage_session='+session}}),env);assert.match(await r.text(),/Sign in with Google/);});
