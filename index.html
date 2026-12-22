@@ -22238,3 +22238,84 @@ body:has(#ticketChatDock .dock-chat:not(.collapsed):not([hidden])) #ticketWorksp
     html body .main-inner { width:min(calc(var(--content-max) + 12px),100%); }
 }
 </style>
+
+<style id="desk-sage-workspace-refinement">
+html[data-theme="light"] body #appSidebar :is(.nav-item.active,.nav-subitem.active,.test-inbox-nav-link.active) {
+    background:#e5f0e9!important;
+    color:#25543e!important;
+    box-shadow:inset 3px 0 #67947c!important;
+    border-radius:8px!important;
+}
+html[data-theme="light"] body #appSidebar :is(.nav-item.active,.nav-subitem.active,.test-inbox-nav-link.active)::before {
+    background:transparent!important;
+}
+html[data-theme="light"] body #appSidebar :is(.nav-item,.nav-subitem,.test-inbox-nav-link):not(.active):hover {
+    background:#eff4f1!important;
+    color:#284b3b!important;
+}
+html body #appSidebar .sidebar-heading {
+    letter-spacing:.055em!important;
+    font-weight:650!important;
+}
+html body :is(#panel-ai,#panel-human) :is(.kpi-card,.chart-card) {
+    border-radius:14px!important;
+}
+html[data-theme="light"] body :is(#panel-ai,#panel-human) :is(.kpi-card,.chart-card) {
+    border-color:#dce5df!important;
+    box-shadow:0 2px 4px rgba(27,55,41,.025),0 6px 18px rgba(27,55,41,.025)!important;
+}
+html body :is(#panel-ai,#panel-human) .kpi-grid .kpi-card :is(.kpi-value,.kpi-comparison-value),
+html body #ticketsBody :is(.ticket-id,time),html body #panel-workflows .workflow-kpi strong {
+    font-variant-numeric:tabular-nums;
+}
+html body :is(#panel-ai,#panel-human) .chart-card .chart-header {
+    gap:12px;
+    flex-wrap:wrap;
+    align-items:flex-start!important;
+}
+html body :is(#panel-ai,#panel-human) .chart-card .chart-title {
+    letter-spacing:-.02em!important;
+    line-height:1.35!important;
+}
+html[data-theme="light"] body :is(#panel-ai,#panel-human) :is(.chart-subtitle,.kpi-sub,.kpi-previous-label) {
+    color:#596862!important;
+}
+html[data-theme="light"] body #ticketsBody tr:hover > td {
+    background-color:#f1f7f3!important;
+}
+html body #panel-workflows .workflow-toolbar {
+    flex-wrap:wrap;
+}
+html body #panel-workflows .workflow-toolbar > .workflow-search {
+    flex:1 1 220px!important;
+    min-width:min(100%,180px);
+}
+@media(min-width:761px) {
+    html body #panel-workflows .workflow-toolbar > :is(.unified-select,#workflowStatusFilter) {
+        flex:0 0 154px!important;
+        width:154px!important;
+    }
+    html body #panel-workflows .workflow-toolbar .workflow-hero-actions {
+        margin-left:auto;
+    }
+}
+html body #panel-workflows .workflow-search:focus-within,
+html body #chatbotTab-instructions .prompt-section:focus-within {
+    border-color:var(--accent)!important;
+    box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 13%,transparent)!important;
+}
+html body #chatbotTab-instructions .prompt-section textarea {
+    line-height:1.6!important;
+    resize:vertical;
+}
+html body :is(#appSidebar,.main-inner) :is(button,a,[role="button"]):focus-visible {
+    outline:2px solid var(--accent)!important;
+    outline-offset:2px;
+}
+@media(hover:hover) {
+    html[data-theme="light"] body :is(#panel-ai,#panel-human) .kpi-grid .kpi-card[data-kpi-drilldown]:hover {
+        border-color:#91b49f!important;
+        box-shadow:0 4px 14px rgba(40,83,59,.08)!important;
+    }
+}
+</style>
