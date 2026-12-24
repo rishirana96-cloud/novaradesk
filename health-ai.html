@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Health AI · NovaraDesk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7f8;color:#172536;font:15px/1.55 Inter,system-ui,sans-serif}main{max-width:1000px;margin:24px auto;padding:0 20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 8px}.sub{color:#637583;margin:4px 0 0}.card{background:white;border:1px solid #dee5e9;border-radius:12px;padding:20px;margin-bottom:16px}.status{font-size:13px;border-radius:20px;padding:6px 10px;background:#e9eef0;color:#49616c}.status[data-connected=true]{background:#e5f2e9;color:#285b43}label{display:block;font-weight:600;margin-bottom:6px}input[type=url],textarea{width:100%;border:1px solid #c9d3d8;border-radius:8px;padding:12px;background:white;color:inherit;font:inherit;resize:vertical}button{font:inherit;cursor:pointer;border:1px solid #c9d3d8;background:white;color:#334851;padding:9px 14px;border-radius:7px}button.primary{background:#355c50;color:white;border-color:#355c50}button:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row input{flex:1;min-width:200px}.switch{display:flex;align-items:center;gap:10px;margin:16px 0;font-weight:500}.notice{background:#f3f7f5;border:1px solid #dce8e1;padding:10px 12px;border-radius:8px;color:#39584c;font-size:13px}.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}.error{color:#b42318}small{color:#64748b}fieldset{border:0;margin:0;padding:0;min-width:0}@media(max-width:600px){main{margin:16px auto;padding:0 12px}.card{padding:14px}.row input{flex-basis:100%}}
+</style></head>
+<body><main>
+<header><div><h1>Health AI</h1><p class="sub">External assistant configuration · Task Studio</p></div><span id="state" class="status">Not connected</span></header>
+<section class="card"><h2>Private workspace connection</h2><p class="sub">Connect your private Task Studio to manage this assistant. Customer chatbot settings are not changed.</p>
+<label for="site" style="margin-top:14px">Task Studio address</label><div class="row"><input type="url" id="site" placeholder="https://your-task-studio.chatgpt.site" autocomplete="off"><button id="connect" class="primary">Connect Task Studio</button></div>
+<p class="sub" id="connectionHint">A secure Task Studio window opens to approve the editing connection. Keep it open while you edit here.</p></section>
+<section class="card"><h2>Assistant instructions</h2><p class="sub" id="version">Connect to load published instructions.</p><fieldset disabled id="editor">
+<label for="instructions" style="margin-top:15px">Instructions</label><textarea id="instructions" rows="12" maxlength="12000" placeholder="Describe how the assistant should log meals, interpret amounts, ask for clarification and respond."></textarea>
+<label class="switch"><input type="checkbox" id="estimates"> Allow nutrition estimates for food not in the glossary</label>
+<div class="notice">Estimates are labelled approximate and require review. The AI cannot change or delete records or bypass the save confirmation. No health entries, audio, or API keys are shared with NovaraDesk.</div>
+<div class="actions"><small id="counter">0 / 12,000</small><div class="row"><button id="reload" type="button">Reload published</button><button id="publish" class="primary" type="button">Publish instructions</button></div></div></fieldset>
+<p id="message" role="status" aria-live="polite"></p></section>
+</main>
+<script>
+(() => {
+  const channel="novara-health-instructions-v1",id=(x)=>document.getElementById(x);
+  const site=id("site"),editor=id("editor"),instructions=id("instructions"),estimates=id("estimates"),state=id("state"),message=id("message");
+  let peer=null,origin=null,config=null,pending=null,timeout=null;
+  function validateOrigin(value){const u=new URL(value.trim());if(u.protocol!=="https:"||!u.hostname.endsWith(".chatgpt.site")||u.username||u.password||u.port)throw Error("Enter your private https://…chatgpt.site address.");return u.origin}
+  try{const initial=new URLSearchParams(location.hash.slice(1)).get("site");if(initial){site.value=validateOrigin(initial);localStorage.setItem("novara_external_health_site",site.value);history.replaceState(null,"",location.pathname+location.search)}else site.value=localStorage.getItem("novara_external_health_site")||""}catch{}
+  function say(text,error=false){message.textContent=text;message.className=error?"error":""}
+  function connected(value){state.dataset.connected=String(value);state.textContent=value?"Connected":"Not connected";editor.disabled=!value;id("connect").textContent=value?"Reconnect Task Studio":"Connect Task Studio"}
+  function setConfig(c){if(!c||typeof c.instructions!=="string"||typeof c.allowEstimates!=="boolean"||!Number.isInteger(c.version))return;config=c;instructions.value=c.instructions;estimates.checked=c.allowEstimates;id("version").textContent=c.version?"Published v"+c.version+" · "+new Date(c.updatedAt).toLocaleString():"Default instructions · not yet customized";id("counter").textContent=instructions.value.length.toLocaleString()+" / 12,000";connected(true)}
+  id("connect").onclick=()=>{
+    try{origin=validateOrigin(site.value);site.value=origin;localStorage.setItem("novara_external_health_site",origin);if(peer&&!peer.closed)peer.close();connected(false);config=null;peer=window.open(origin+"/novaradesk-config","novara-health-config","popup,width=780,height=780");if(!peer)throw Error("Allow popups for NovaraDesk, then try again.");say("Approve the connection in the private Task Studio window.");}
+    catch(e){say(e.message,true)}
+  };
+  function send(action,data){
+    if(!peer||peer.closed||!config){connected(false);say("Reconnect Task Studio before editing.",true);return}
+    if(pending)return;
+    pending=crypto.randomUUID();id("publish").disabled=true;id("reload").disabled=true;
+    peer.postMessage({channel,id:pending,action,...data},origin);
+    timeout=setTimeout(()=>{pending=null;id("publish").disabled=false;id("reload").disabled=false;say("No reply. Reconnect or try again.",true)},15000);
+  }
+  id("publish").onclick=()=>{say("Publishing instructions…");send("publish",{config:{...config,instructions:instructions.value,allowEstimates:estimates.checked}})}
+  id("reload").onclick=()=>{say("Loading published instructions…");send("read",{})}
+  instructions.oninput=()=>id("counter").textContent=instructions.value.length.toLocaleString()+" / 12,000";
+  window.addEventListener("message",event=>{
+    if(event.origin!==origin||event.source!==peer||event.data?.channel!==channel)return;
+    if(event.data.action==="ready"){setConfig(event.data.config);say("Connected. Edits apply only after you publish.");return}
+    if(!pending||event.data.id!==pending)return;
+    clearTimeout(timeout);pending=null;id("publish").disabled=false;id("reload").disabled=false;
+    if(event.data.error){say(event.data.error,true);return}
+    setConfig(event.data.config);say("Published configuration loaded. Health AI uses it for the next message.");
+  });
+  setInterval(()=>{if(config&&(!peer||peer.closed)){connected(false);config=null;say("Editing connection closed. Reconnect to continue.")}},1500);
+})();
+</script></body></html>

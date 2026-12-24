@@ -9398,7 +9398,9 @@ ORDER BY ticket_count DESC</textarea>
                 <button class="admin-tab" data-chatbot-tab="model" type="button" role="tab" aria-selected="false" aria-controls="chatbotTab-model"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 1.15 3.1L16 7.25l-2.85 1.15L12 11.5 10.85 8.4 8 7.25l2.85-1.15L12 3ZM6.5 12.5l.85 2.15L9.5 15.5l-2.15.85L6.5 18.5l-.85-2.15-2.15-.85 2.15-.85.85-2.15ZM17.5 13l.75 1.75 1.75.75-1.75.75L17.5 18l-.75-1.75L15 15.5l1.75-.75L17.5 13Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Model & performance</span></button>
                 <button class="admin-tab" data-chatbot-tab="channels" type="button" role="tab" aria-selected="false" aria-controls="chatbotTab-channels"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="6" cy="12" r="2.4" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="6" r="2.4" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18" r="2.4" stroke="currentColor" stroke-width="1.8"/><path d="m8.2 10.9 7.6-3.8M8.2 13.1l7.6 3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Channels</span></button>
                 <button class="admin-tab" data-chatbot-tab="versions" type="button" role="tab" aria-selected="false" aria-controls="chatbotTab-versions"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 8.2V4.5m0 0h3.7m-3.7 0 3 3A8 8 0 1 1 4 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4.5l3 1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Version history</span></button>
+            <button id="externalHealthAiTab" style="display:none" class="admin-tab" data-chatbot-tab="external-health" type="button" role="tab" aria-selected="false" aria-controls="chatbotTab-external-health">Health AI</button>
             </div>
+            <div id="chatbotTab-external-health" class="admin-tab-panel"><iframe title="Health AI configuration" id="externalHealthAiFrame" src="about:blank" style="display:block;width:100%;height:800px;max-height:calc(100vh - 135px);min-height:500px;border:0;border-radius:12px"></iframe></div>
             <div id="chatbotTab-overview" class="admin-tab-panel active">
                 <div class="admin-card live-chatbot-card">
                     <div class="live-chatbot-head">
@@ -17435,6 +17437,12 @@ document.getElementById("sidebarUserRole").textContent=role;
 document.body.classList.add("novara-authenticated");
 window.NovaraQA?.initialize(user);
 window.NOVARA_PINNED_USER = user;
+const healthConfigTab=document.getElementById("externalHealthAiTab");
+if(healthConfigTab&&!window.NOVARA_MODOANTE&&!window.NOVARA_DEMO_MODE&&user?.role==="admin"&&user?.workspace_id==="novara"){
+  healthConfigTab.style.display="";
+  healthConfigTab.addEventListener("click",()=>{const frame=document.getElementById("externalHealthAiFrame");if(frame&&frame.getAttribute("src")==="about:blank")frame.src="health-ai.html";},{once:true});
+}
+
 window.NovaraPinnedNavigation?.initialize(user);
 }
 async function verifySession(){
