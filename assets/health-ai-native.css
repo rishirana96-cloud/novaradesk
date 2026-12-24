@@ -1,0 +1,20 @@
+/* Native Task Studio account only. Shared NovaraDesk component styles remain unchanged. */
+body.novara-health-mode #ticketsNavGroup,body.novara-health-mode #sidebarHumanAgent,body.novara-health-mode #sidebarCustomDashboards,body.novara-health-mode #sidebarQA,body.novara-health-mode #sidebarCustomers,body.novara-health-mode #sidebarReports,body.novara-health-mode #sidebarKnowledge,body.novara-health-mode #sidebarWorkflows,body.novara-health-mode #globalSearchWrap,body.novara-health-mode #ticketWorkspaceFloater,body.novara-health-mode #quickSettingsBtn,body.novara-health-mode #lastUpdated,body.novara-health-mode #refreshBtn,body.novara-health-mode #tabSwitcher,body.novara-health-mode .toolbar,body.novara-health-mode .layout-controls,body.novara-health-mode #analyticsLayoutSettings,body.novara-health-mode #expandedAnalyticsDashboards,body.novara-health-mode #expandedInboxTeam,body.novara-health-mode .test-inbox-nav-group:has([data-inbox-filter]),body.novara-health-mode .test-inbox-nav-group:has(#expandedInboxTeam),body.novara-health-mode .test-inbox-nav-link[data-inbox-page]:not([data-inbox-page="sidebarAiAgent"]):not([data-inbox-page="sidebarChatbot"]):not([data-inbox-page="sidebarSettings"]),body.novara-health-mode #panel-ai > :not(#healthNativeAnalytics),body.novara-health-mode #panel-settings > :not(#healthNativeSettings){display:none!important}
+body.novara-health-mode #panel-chatbot.health-not-connected .admin-tab-panel{opacity:.55}
+body.novara-health-mode #healthConnectionButton{display:inline-flex!important;align-items:center;gap:8px}
+body.novara-health-mode #healthConnectionButton .health-dot{width:8px;height:8px;background:#99a8b1;border-radius:50%}
+body.novara-health-mode #healthConnectionButton[data-connected=true] .health-dot{background:#529069}
+body.novara-health-mode #healthNativeAnalytics .kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px}
+body.novara-health-mode .health-native-bars{height:180px;display:flex;gap:9px;align-items:end;border-bottom:1px solid var(--border);padding:10px 8px;margin:10px 0}
+body.novara-health-mode .health-native-bar-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%;gap:6px}
+body.novara-health-mode .health-native-bar{background:#75a48b;width:min(70%,38px);border-radius:5px 5px 0 0}
+body.novara-health-mode .health-native-bar-col small{font-size:10px;color:var(--text-muted)}
+body.novara-health-mode .health-native-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+body.novara-health-mode .health-native-head select{width:auto;min-width:130px}
+body.novara-health-mode #healthBridgeDialog{max-width:540px;width:calc(100% - 32px);padding:22px;border:1px solid var(--border);border-radius:14px;background:var(--surface,#fff);color:var(--text,#24313d)}
+body.novara-health-mode #healthBridgeDialog::backdrop{background:#1b263955}
+body.novara-health-mode #healthBridgeDialog input{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+body.novara-health-mode .health-native-privacy{font-size:13px;color:var(--text-secondary,#64748b);line-height:1.5}
+body.novara-health-mode #healthEstimateSetting{display:flex;gap:10px;align-items:center;padding:14px 18px;margin:12px 0;border:1px solid var(--border);border-radius:10px;background:var(--surface,#fff)}
+body.novara-health-mode #healthDisclosure{margin:8px 0 12px;color:var(--text-secondary,#64748b);font-size:13px}
+@media(max-width:850px){body.novara-health-mode #healthNativeAnalytics .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

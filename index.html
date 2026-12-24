@@ -4730,9 +4730,10 @@ body.customizer-dragging { cursor:grabbing!important;user-select:none!important;
 <script>
 window.NOVARA_GOOGLE_CLIENT_ID = "336502224847-jafsk347pho7kr929jlgf4uh10n7aveu.apps.googleusercontent.com";
 window.NOVARA_MODOANTE = new URLSearchParams(location.search).get("workspace") === "modoante-demo";
+window.NOVARA_HEALTH_MODE = new URLSearchParams(location.search).get("workspace") === "task-studio";
 window.NOVARA_AUTH_TOKEN_KEY = window.NOVARA_MODOANTE ? "novara_modoante_google_id_token" : "novara_google_id_token";
 // The URL selects the sample workspace. The auth bootstrap verifies access before showing it.
-window.NOVARA_DEMO_MODE = !window.NOVARA_MODOANTE && ["preview", "demo"].some(key => new URLSearchParams(window.location.search).get(key) === "1");
+window.NOVARA_DEMO_MODE = !window.NOVARA_MODOANTE && !window.NOVARA_HEALTH_MODE && ["preview", "demo"].some(key => new URLSearchParams(window.location.search).get(key) === "1");
 // Preview settings are held only in memory; existing workspace storage stays intact.
 (function () {
     function memoryStorage() {
@@ -4755,8 +4756,8 @@ window.NOVARA_DEMO_MODE = !window.NOVARA_MODOANTE && ["preview", "demo"].some(ke
             key: index => keys()[index]?.slice(prefix.length) ?? null,
             get length() { return keys().length; }};
     }
-    window.NOVARA_LOCAL_STORAGE = window.NOVARA_DEMO_MODE ? memoryStorage() : workspaceStorage(window.localStorage);
-    window.NOVARA_SESSION_STORAGE = window.NOVARA_DEMO_MODE ? memoryStorage() : workspaceStorage(window.sessionStorage);
+    window.NOVARA_LOCAL_STORAGE = (window.NOVARA_DEMO_MODE || window.NOVARA_HEALTH_MODE) ? memoryStorage() : workspaceStorage(window.localStorage);
+    window.NOVARA_SESSION_STORAGE = (window.NOVARA_DEMO_MODE || window.NOVARA_HEALTH_MODE) ? memoryStorage() : workspaceStorage(window.sessionStorage);
 })();
 window.NOVARA_DEMO_USER = {
     name: "Novara CX Demo",
@@ -5029,6 +5030,7 @@ window.NOVARA_DEMO_API = (() => {
         const isSignIn = isApi && path === "/auth/google";
         const isSessionCheck = isApi && path === "/auth/me" && init?.cache === "no-store";
         if (isSessionCheck) return nativeFetch(input, init);
+        if(window.NOVARA_HEALTH_MODE && isApi && !isSignIn && path!=="/auth/logout") return Promise.reject(new Error("Customer workspace API is disabled in Task Studio."));
         if (window.NOVARA_DEMO_MODE && isApi && !isSignIn && path !== "/ticket/ai-assist") return window.NOVARA_DEMO_API(url, init);
         if (!isApi || isSignIn) return nativeFetch(input, init);
         const token = window.NOVARA_LOCAL_STORAGE.getItem(window.NOVARA_AUTH_TOKEN_KEY) || window.NOVARA_SESSION_STORAGE.getItem(window.NOVARA_AUTH_TOKEN_KEY) || (window.NOVARA_DEMO_MODE ? window.localStorage.getItem(window.NOVARA_AUTH_TOKEN_KEY) || window.sessionStorage.getItem(window.NOVARA_AUTH_TOKEN_KEY) || window.localStorage.getItem("novara_modoante_google_id_token") || window.sessionStorage.getItem("novara_modoante_google_id_token") : null);
@@ -7607,7 +7609,7 @@ html[data-theme] body:not(.sidebar-pinned) #appSidebar.sidebar .brand img{grid-a
     <label for="novaraWorkspaceChoice" style="display:block;margin-bottom:8px;font-size:13px">Workspace</label>
     <select id="novaraWorkspaceChoice" style="width:100%;padding:12px;border:1px solid var(--auth-line);border-radius:10px;background:white;font:inherit;margin-bottom:12px">
         <option value="">Novara CX</option>
-        <option value="modoante-demo">Modoante Demo</option><option value="explore-preview">Explore preview</option>
+        <option value="modoante-demo">Modoante Demo</option><option value="explore-preview">Explore preview</option><option value="health-ai">Task Studio – Health AI</option>
     </select>
     <p id="novaraWorkspaceHint" style="font-size:13px"></p>
     <div id="novaraGoogleButton"></div>
@@ -10095,6 +10097,7 @@ workflows: ["Workflows", "Automate routing, follow-ups and service-level actions
 settings: ["Settings", "Configure your workspace, team, channels and security."]
 };
 function showWorkspace(workspace, refresh = true) {
+if(window.NOVARA_HEALTH_MODE){window.NovaraHealthWorkspace?.navigate(workspace);return;}
 if (!document.getElementById(`panel-${workspace}`)) workspace = "ai";
 if (document.body.classList.contains("layout-editing")) document.getElementById("cancelLayoutBtn")?.click();
 currentTab = workspace;
@@ -10350,6 +10353,7 @@ let pendingDashboardPeriod = null;
 async function updateDashboard(
 period
 ) {
+if(window.NOVARA_HEALTH_MODE)return;
 if (dashboardUpdateRunning) {
     pendingDashboardPeriod = period;
     return;
@@ -15991,6 +15995,7 @@ let chatbotControlLoading = false;
 let knowledgeState = { articles: [], summary: {} };
 let slaState = { policies: [], businessHours: [] };
 async function adminApi(endpoint, options = {}) {
+if(window.NOVARA_HEALTH_MODE){if(!window.NovaraHealthWorkspace)throw Error("Connect Task Studio to continue.");return window.NovaraHealthWorkspace.api(endpoint, options);}
 const response = await fetch(`${API_URL}${endpoint}`, {
     ...options,
     headers: { "Content-Type": "application/json", ...(options.headers || {}) }
@@ -16187,7 +16192,13 @@ document.querySelectorAll("[data-prompt-field]").forEach(input => { input.value 
 const conditional = readConditionalPromptRules(version?.custom_instructions);
 conditionalPromptRules = conditional.rules;
 renderConditionalPromptRules();
-renderCustomPromptSections(conditional.custom);
+if(window.NOVARA_HEALTH_MODE){
+    const blocks=String(conditional.custom||"").split(/^## (.+)\r?\n/m);
+    customPromptSections=[];
+    if(blocks[0].trim())customPromptSections.push({id:"health-custom-initial",title:"Additional instructions",instruction:blocks[0].trim()});
+    for(let i=1;i<blocks.length;i+=2)customPromptSections.push({id:"health-custom-"+i,title:blocks[i].trim(),instruction:(blocks[i+1]||"").trim()});
+    renderCustomPromptSections();
+}else renderCustomPromptSections(conditional.custom);
 document.getElementById("promptDraftLabel").textContent = version?.status === "draft" ? `Draft · Version ${version.version_number}` : `Published · Version ${version?.version_number || "—"}`;
 document.getElementById("promptSaveStatus").textContent = version?.status === "draft" ? "Unpublished draft loaded." : "Edit any instruction to create a new draft.";
 }
@@ -16252,6 +16263,7 @@ grid.querySelectorAll(".channel-config-close,.channel-config-backdrop").forEach(
 grid.querySelectorAll("[data-channel-save]").forEach(button => button.addEventListener("click", () => saveChannel(button.closest(".channel-card"), button.dataset.channelSave)));
 }
 async function loadChatbotControlCentre(force = false) {
+if(window.NOVARA_HEALTH_MODE&&!window.NovaraHealthWorkspace?.connected())return;
 if (chatbotControlLoading || (chatbotControlState && !force)) return;
 chatbotControlLoading = true;
 try {
@@ -16281,7 +16293,7 @@ try {
     if (!validateConditionalPromptRules()) return;
     const draft = chatbotControlState?.draft;
     const prompt = promptPayload();
-    const savedDraftMatches = draft?.id && Object.entries(prompt).every(([key, value]) => (draft[key] || "").trim() === value);
+    const savedDraftMatches = draft?.id && Object.entries(prompt).every(([key, value]) => (draft[key] || "").trim() === value) && (!window.NOVARA_HEALTH_MODE || window.NovaraHealthWorkspace.draftEstimateMatches());
     const draftId = savedDraftMatches ? draft.id : (await savePromptDraft())?.draftId;
     if (!draftId) return;
     status.textContent = "Publishing…";
@@ -17402,6 +17414,8 @@ cancel.addEventListener('click',()=>finish(false));
   // Keep the launcher SVG defined in the markup; do not replace its shape.
 })();
 </script>
+<link rel="stylesheet" href="assets/health-ai-native.css?v=1">
+<script src="assets/health-ai-native.js?v=1"></script>
 <script id="novara-google-auth">
 (function(){
 const API="https://novara-cx-ai.rishi-rana96.workers.dev";
@@ -17422,9 +17436,19 @@ async function canExplore(user){
     const hash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
     return previewEmailHashes.has(hash);
 }
+const healthOwnerHashes=new Set(["c2051eb5c660d885a33fb9336e9fdb0bfc60b3a415ab23c3687365dbce183286", "a186b28e2cedd7a175b0d1c92df5c41a8e691a785c20035fe8361ed8ce39e7ac"]);
+async function canUseHealth(user){const email=String(user?.email||"").trim().toLowerCase();if(!email||!crypto.subtle)return false;const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(email));return user?.role==="admin"&&healthOwnerHashes.has(Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join(""));}
 const status=document.getElementById("novaraAuthStatus");
 const setStatus=message=>{if(status)status.textContent=message||""};
 function showWorkspace(user){
+if(window.NOVARA_HEALTH_MODE){
+  window.NOVARA_PINNED_USER=user;
+  document.getElementById("sidebarUserInitials").textContent="TS";
+  document.getElementById("sidebarUserName").textContent="Task Studio";
+  document.getElementById("sidebarUserRole").textContent="Health AI Administrator";
+  window.NovaraHealthWorkspace.initialize(user);
+  document.body.classList.add("novara-authenticated");return;
+}
 const name=String(user?.name||user?.email||"Signed in").trim();
 const initials=name.split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase()||"U";
 const company=user?.company_name||(user?.workspace_id==="novara"?"Novara CX":"Workspace");
@@ -17449,7 +17473,10 @@ try{
     });
     const data=await response.json();
     if(!response.ok||!data.success)throw new Error(data.error||"Session rejected");
-    if(window.NOVARA_DEMO_MODE){
+    if(window.NOVARA_HEALTH_MODE){
+        if(!(await canUseHealth(data.user))){setStatus("This private workspace is available only to its approved Google account.");return false;}
+        showWorkspace(data.user);
+    }else if(window.NOVARA_DEMO_MODE){
         if(!(await canExplore(data.user))){
             window.location.replace(window.location.pathname);
             return true;
@@ -17499,14 +17526,14 @@ async function leaveAccount(){
     try{window.google?.accounts?.id?.disableAutoSelect()}catch(error){}
     window.localStorage.removeItem(tokenKey);
     window.sessionStorage.removeItem(tokenKey);
-    window.location.replace(window.location.pathname+(window.NOVARA_MODOANTE?"?workspace=modoante-demo":""));
+    window.location.replace(window.location.pathname+(window.NOVARA_HEALTH_MODE?"?workspace=task-studio":window.NOVARA_MODOANTE?"?workspace=modoante-demo":""));
 }
 document.getElementById("sidebarSignout")?.addEventListener("click",leaveAccount);
 const choice=document.getElementById("novaraWorkspaceChoice");
-choice.value=window.NOVARA_MODOANTE?"modoante-demo":window.NOVARA_DEMO_MODE?"explore-preview":"";
-document.getElementById("novaraWorkspaceHint").textContent=window.NOVARA_MODOANTE?"Sign in with rishi.rana1996@gmail.com to manage Modoante’s instructions and conversations.":"Use your approved Novara CX account.";
+choice.value=window.NOVARA_HEALTH_MODE?"health-ai":window.NOVARA_MODOANTE?"modoante-demo":window.NOVARA_DEMO_MODE?"explore-preview":"";
+document.getElementById("novaraWorkspaceHint").textContent=window.NOVARA_HEALTH_MODE?"Sign in with your approved Google account to access Task Studio Health AI.":window.NOVARA_MODOANTE?"Sign in with rishi.rana1996@gmail.com to manage Modoante’s instructions and conversations.":"Use your approved Novara CX account.";
 function selectWorkspace(value){
-    if(value==="health-ai"){location.assign("/health-ai.html#analytics");return;}
+    if(value==="health-ai"){location.assign("/?workspace=task-studio#chatbot");return;}
     const url=new URL(location.href);
     url.searchParams.delete("preview");url.searchParams.delete("demo");
     if(value === "explore-preview") {
@@ -17532,7 +17559,7 @@ verifySession().then(async active=>{
     if(!active)renderGoogle();
     const token=window.localStorage.getItem(tokenKey)||window.sessionStorage.getItem(tokenKey);
     const previewAllowed=window.NOVARA_DEMO_MODE||active&&await canExplore(window.NOVARA_PINNED_USER);
-    window.NOVARA_EXTERNAL_HEALTH_ALLOWED=Boolean(active&&previewAllowed);
+    window.NOVARA_EXTERNAL_HEALTH_ALLOWED=Boolean(active&&(window.NOVARA_HEALTH_MODE||previewAllowed));
     document.querySelectorAll('[value="explore-preview"],[data-workspace="explore-preview"]').forEach(item=>item.hidden=!previewAllowed);
 });
 if(window.NOVARA_DEMO_MODE){
